@@ -1,9 +1,11 @@
 """Tests for trips.py (GPS-track method). Run from the project root: python -m pytest"""
+import numpy as np
 import pandas as pd
 import pytest
 
 from tests.simulate import random_buses, simulate
-from trips import day_quality, departures_seen, find_departures, gps_points, link_tracks, measure_trips, poll_gaps, slot_stats
+from trips import (day_quality, departures_seen, find_departures, gps_points, link_tracks, measure_trips, off_route,
+                   poll_gaps, slot_stats)
 
 DAY = "2026-10-09"
 
@@ -508,3 +510,27 @@ def test_slot_stats_weekday_names(weekday_day, name):
     rows = [{"service": "170", "service_day": weekday_day, "left_a": pd.Timestamp(f"{weekday_day} 09:05"),
              "ride_min": r, "ok": True} for r in (10, 11, 12)]
     assert slot_stats(pd.DataFrame(rows)).weekday.tolist() == [name]
+
+
+# ---------- route lines (data/route_lines.json, from sgbusdata) ----------
+
+def test_off_route_fixes_dropped():
+    # a made-up route along one meridian: a fix 500 m east of it inside the checkpoint box is not this bus on its
+    # route (e.g. a bus parked off the route), so it is dropped; 20 m east is GPS noise and kept; outside the box
+    # nothing is checked; a service with no line in `routes` is not checked either
+    routes = {"170": [np.array([[1.44, 103.768], [1.475, 103.768]])]}
+    t = f"{DAY} 12:00:01"
+    polls = [{"polled_at": t, "stop": "46219", "service": s, "lat": la, "lon": lo}
+             for s, la, lo in [("170", 1.4550, 103.76818),   # 20 m east: kept
+                               ("170", 1.4560, 103.77250),   # 500 m east: dropped
+                               ("170", 1.4200, 103.80000),   # outside the box: kept
+                               ("950", 1.4570, 103.77250)]]  # no line for 950: kept
+    pts = gps_points(polls, ("170", "950"), routes=routes)
+    assert sorted(pts.lat.round(4)) == [1.42, 1.455, 1.457]
+
+
+def test_real_route_lines():
+    # the spot east of the JB checkpoint where tracks picked up standing buses (Oct data) is off every route;
+    # mid-Causeway is on every route
+    for svc in ("160", "170", "170X", "950"):
+        assert off_route(svc, np.array([1.46230, 1.4553]), np.array([103.77316, 103.7685])).tolist() == [True, False]
