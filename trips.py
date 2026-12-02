@@ -14,14 +14,16 @@ polls -> gps_points (one row per bus per minute) -> link_tracks (one track ~ one
 #   5. slot_stats:  median and spread of ride times per group, weekday and hour.
 # Everything is a pure function (tables in, tables out), so tests/simulate.py can feed it made-up buses whose true
 # times are known and check the answers.
+import json
 import math
+import os
 
 import numpy as np
 import pandas as pd
 
 from config import (BACK_M, BLIND_FLAG_MIN, CAUSEWAY_LAT, DIRECTIONS, EXTRAPOLATE, GAP_SEC, GROUPS, LINK_SLACK_M,
                     MAP_BAND_DEG, MAX_LINK_M, MIN_MAP_TRIPS, POLL_SEC, MAX_LOST_MIN, MAX_SPEED_MS, MAX_TRIP_MIN, MIN_TRIP_MIN, MIN_TRIPS_PER_SLOT, SERVICE_DAY_START_HOUR,
-                    SERVICES, SLOT_MIN, STOP_COORDS)
+                    OFF_ROUTE_M, ROUTE_BOX, ROUTE_LINES_FILE, SERVICES, SLOT_MIN, STOP_COORDS)
 
 DUP_M = 60  # the same bus in both stops' lists, polled a second apart, can differ by ~20 m
 WOBBLE_M = 50  # GPS noise: a backward step up to this is treated as standing still
@@ -51,15 +53,57 @@ def to_frame(rows, cols):
 
 # ---------- 1. GPS points ----------
 
-def gps_points(polls, services=SERVICES, direction="jb-sg"):
+def load_route_lines(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ROUTE_LINES_FILE)):
+    """{service: [array of [lat, lon] points, ...]} from data/route_lines.json; {} if the file is missing."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = json.load(f)["lines"]
+    except FileNotFoundError:
+        return {}
+    return {s: [np.array(p, dtype=float) for p in parts] for s, parts in lines.items()}
+
+
+ROUTES = load_route_lines()
+
+
+def off_route(service, lat, lon, routes=None):
+    """True where a fix is inside ROUTE_BOX and further than OFF_ROUTE_M from `service`'s route line."""
+    # Distance from each fix to the nearest segment of the line, in local metres (flat-earth is fine over a few km).
+    routes = ROUTES if routes is None else routes
+    lat, lon = np.asarray(lat, dtype=float), np.asarray(lon, dtype=float)
+    inside = (lat >= ROUTE_BOX[0]) & (lat <= ROUTE_BOX[1]) & (lon >= ROUTE_BOX[2]) & (lon <= ROUTE_BOX[3])
+    if service not in routes or not inside.any():
+        return np.zeros(len(lat), dtype=bool)
+    ky, kx = 111_195.0, 111_195.0 * math.cos(math.radians(1.456))  # metres per degree here
+    segs = np.vstack([np.c_[p[:-1], p[1:]] for p in routes[service] if len(p) > 1])  # lat1, lon1, lat2, lon2
+    ay, ax, by, bx = segs[:, 0] * ky, segs[:, 1] * kx, segs[:, 2] * ky, segs[:, 3] * kx
+    dy, dx = by - ay, bx - ax
+    near = np.full(len(lat), np.inf)
+    idx = np.flatnonzero(inside)
+    for c in range(0, len(idx), 2000):  # 2000 fixes x all segments at a time (vectorised, bounded memory)
+        i = idx[c:c + 2000]
+        py, px = lat[i, None] * ky, lon[i, None] * kx
+        t = np.clip(((px - ax) * dx + (py - ay) * dy) / np.maximum(dx * dx + dy * dy, 1e-9), 0, 1)
+        near[i] = np.hypot(px - ax - t * dx, py - ay - t * dy).min(axis=1)
+    return inside & (near > OFF_ROUTE_M)
+
+
+def gps_points(polls, services=SERVICES, direction="jb-sg", routes=None):
     """One row per bus per minute, with its distance to the boarding (a) and alighting (b) stop of `direction`
-    and whether it is 'at' each of them."""
+    and whether it is 'at' each of them. Fixes off the service's route (off_route) are dropped first."""
     d = DIRECTIONS[direction]
     stop_a, stop_b = d["board"], d["alight"]
     df = to_frame(polls, ["polled_at", "stop", "service", "lat", "lon"])
     # only this direction's two stops: the collector polls both directions
     # (and only rows with a position: a bus without GPS gives nothing to follow)
     df = df[df.stop.isin([stop_a, stop_b]) & df.service.isin(services) & df.lat.notna() & df.lon.notna()].copy()
+    # a fix far from its own route line near the checkpoints is not a bus running this route (e.g. one standing
+    # east of the JB checkpoint): without this, a track can jump onto it and stitch a false trip
+    off = np.zeros(len(df), dtype=bool)
+    for s in df.service.unique():
+        m = (df.service == s).values
+        off[m] = off_route(s, df.lat.values[m], df.lon.values[m], routes)
+    df = df[~off]
     if df.empty:
         return pd.DataFrame(columns=POINT_COLS)
     df["t"] = pd.to_datetime(df.polled_at)

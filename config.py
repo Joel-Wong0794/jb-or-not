@@ -63,6 +63,14 @@ DIRECTIONS = {
     },
 }
 
+# Route lines (data/route_lines.json: LTA route geometry via github.com/cheeaun/sgbusdata, trimmed to this area).
+# Inside ROUTE_BOX, a fix further than OFF_ROUTE_M from its service's route line is dropped: it isn't a bus on
+# this route (Oct data: 1.7% of fixes, mostly buses standing ~500-700 m east of the JB checkpoint on weekday
+# afternoons, which tracks used to pick up and stitch into false trips). Outside the box nothing is checked.
+ROUTE_LINES_FILE = "data/route_lines.json"
+ROUTE_BOX = (1.440, 1.475, 103.755, 103.785)  # lat min, lat max, lon min, lon max: both checkpoints + Causeway
+OFF_ROUTE_M = 300
+
 # ---------- Joining GPS fixes into tracks (trips.link_tracks) ----------
 # How far can a bus have moved since we last saw it? 25 m/s x seconds since then + 200 m, but never more than 2.5 km.
 MAX_SPEED_MS = 25          # a bus can't move faster than this (~90 km/h) between fixes...
