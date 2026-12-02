@@ -51,7 +51,7 @@ Because only raw data is stored, every result is recomputed from scratch. If a c
 
 In short:
 
-1. **Join the dots.** LTA gives bus positions but no bus ID. Each minute, every position is linked to the nearest position from the minute before, which turns the dots into one journey per bus.
+1. **Join the dots.** LTA gives bus positions but no bus ID. Each minute, every position is linked to the nearest position from the minute before, which turns the dots into one journey per bus. Near the checkpoints, positions far from the bus's own route (LTA route lines via sgbusdata) are dropped first ([evaluation](readme/route_filter_report.md)).
 2. **Ride time** = first time the bus is seen at the stop across the Causeway, minus the last time it's seen at the boarding berth, minus 1 minute. Buses are only seen once a minute, so the raw difference is about 1 minute too long.
 3. **Gap between buses** = time from one departure to the next, counting any bus that uses the same berth.
 4. **Typical values** = the median of all rides and gaps in the last 4 weeks for that weekday and hour, public holidays left out, and only shown if there are at least 3.
