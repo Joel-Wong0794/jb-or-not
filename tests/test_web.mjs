@@ -307,3 +307,14 @@ test("cameraWeek: 7 rows of 144 ten-min cells; text names the level and days", (
   assert.deepEqual(L.cameraWeek(null, "to_johor"), []);
   assert.deepEqual(L.cameraWeek({ to_johor: { level, days } }, "to_woodlands"), []);
 });
+
+test("picked day and hour follow the clock only while they were 'now'", () => {
+  const was = { day: "Mon", hh: "17" }, now = { day: "Mon", hh: "18" };
+  assert.deepEqual(L.followNow({ day: "Mon", hour: "17" }, was, now), { day: "Mon", hour: "18" });   // untouched: moves on
+  assert.deepEqual(L.followNow({ day: "Mon", hour: "09" }, was, now), { day: "Mon", hour: "09" });   // picked: stays
+  assert.deepEqual(L.followNow({ day: "Sat", hour: "17" }, was, now), { day: "Sat", hour: "18" });   // picked day, hour still now
+  const late = { day: "Mon", hh: "01" }, next = { day: "Tue", hh: "05" };                            // 03:00: new service day
+  assert.deepEqual(L.followNow({ day: "Mon", hour: "01" }, late, next), { day: "Tue", hour: "05" });
+  assert.deepEqual(L.followNow({ day: "Fri", hour: "01" }, late, next), { day: "Fri", hour: "05" });
+  assert.deepEqual(L.followNow({ day: "Mon", hour: "17" }, null, now), { day: "Mon", hour: "17" });   // first render
+});

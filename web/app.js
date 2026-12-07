@@ -92,8 +92,12 @@ function setState(change, save) {
 
 // ---------- rendering ----------
 
+let renderedNow = null;  // the day and hour "now" was at the last render (see L.followNow)
 function render() {
   if (!data) return;
+  const now = nowParts();
+  Object.assign(state, L.followNow(state, renderedNow, now));
+  renderedNow = { day: now.day, hh: now.hh };
   const updated = data.generated_at.slice(11, 16);
   $("#updated").textContent = `JB ⇄ Singapore checkpoints · updated ${updated}`;
   renderStale();
@@ -301,9 +305,13 @@ function renderHours(page, g) {
 
 // More detail (folded): buses seen leaving per hour on Wait, the last 14 days on Ride. Filled when open (a closed
 // fold has no width for the chart); the fold itself stays put between renders, so it stays open.
+let moreKey = "";  // what the fold shows; redrawn only when that changes, so a tapped square keeps its caption
 function renderMore(page, g) {
   const box = $("#more .morebody");
-  if (!$("#more").open) { box.replaceChildren(); return; }
+  if (!$("#more").open) { box.replaceChildren(); moreKey = ""; return; }
+  const key = [state.dir, state.grp, state.day, state.tab, version].join("|");
+  if (key === moreKey) return;
+  moreKey = key;
   if (state.tab === "ride") { box.replaceChildren(...heatmapParts(page, g)); return; }
   const deps = g.departures[state.day];
   box.replaceChildren(h("p", { class: "note", text: `Buses seen leaving per hour, ${L.DAY_NAMES[state.day]} (at least)` }),
