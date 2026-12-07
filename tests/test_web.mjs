@@ -240,19 +240,10 @@ test("cameraRows: both directions, colours, stale or missing left out", () => {
   assert.deepEqual(L.cameraRows(null, now), []);
 });
 
-test("cameraGrid: hour rows newest first, 6 slots, gaps and not-rated kept apart", () => {
-  const g = L.cameraGrid([["15:40", 1, 3], ["15:50", null, null], ["16:00", 2, 3]]);
-  assert.deepEqual(g.map(r => r.hour), ["16", "15"]);
-  assert.equal(g[0].cells.length, 6);
-  assert.deepEqual(g[0].cells[0], { t: "16:00", j: 2, w: 3 });
-  assert.deepEqual(g[0].cells[1], { t: "16:10" });  // not read yet
-  assert.deepEqual(g[1].cells[5], { t: "15:50", j: null, w: null });
-  assert.equal(L.cameraCellText(g[1].cells[4]), "15:40 · To Johor Moderate · To Woodlands Jammed");
-  assert.equal(L.cameraCellText(g[1].cells[5]), "15:50 · To Johor not rated · To Woodlands not rated");
-  assert.equal(L.cameraCellText(g[0].cells[1]), "16:10 · To Johor no reading · To Woodlands no reading");
-  assert.deepEqual(L.cameraGrid(undefined), []);
+test("sgtClock: Singapore date and minute whatever the viewer's zone", () => {
+  assert.equal(L.CAM_SIDE["jb-sg"].key, "to_woodlands");
+  assert.deepEqual(L.sgtClock(Date.parse("2026-12-06T16:30:00Z")), { date: "2026-12-07", min: 30 });
 });
-
 test("cameraWeek: 7 rows of 144 ten-min cells; text names the level and days", () => {
   const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
   const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(0)]));
@@ -262,6 +253,7 @@ test("cameraWeek: 7 rows of 144 ten-min cells; text names the level and days", (
   assert.equal(rows[5].day, "Sat");
   assert.deepEqual(rows[5].cells[87], { t: "14:30", v: 3, n: 4 });
   assert.equal(L.cameraWeekText("Sat", rows[5].cells[87]), "Sat 14:30 · usually Jammed (from 4 days)");
+  assert.equal(L.cameraWeekText("Sat", { t: "14:40", v: 1, n: 1 }), "Sat 14:40 · usually Moderate (from 1 day)");
   assert.equal(L.cameraWeekText("Sat", rows[5].cells[88]), "Sat 14:40 · only 1 day");
   assert.equal(L.cameraWeekText("Mon", rows[0].cells[0]), "Mon 00:00 · no readings");
   assert.deepEqual(L.cameraWeek(null, "to_johor"), []);

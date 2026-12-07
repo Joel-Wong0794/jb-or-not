@@ -35,8 +35,8 @@ DB_PATH = ROOT / "data" / "causeway.db"
 OUT = ROOT / "dashboard.html"
 OUT_JSON = ROOT / "data.json"  # V2: the data behind the V2 page (web/), uploaded next to it
 CAMERA_MAX_AGE_MIN = 30  # the latest camera rating (camera.py, every 10 min) counts as "now" up to this age
-CAMERA_WEEK_DAYS = 28  # whole-week camera view: the usual level per weekday x 10-min slot over this many days
-CAMERA_WEEK_MIN = 2  # ...shown only when at least this many of those days have a rating for the slot
+CAMERA_WEEK_DAYS = 14  # whole-week camera view: the usual level per weekday x 10-min slot over this many days
+CAMERA_WEEK_MIN = 1  # ...shown only when at least this many of those days have a rating for the slot
 CAMERA_LEVELS = ("Clear", "Moderate", "Busy", "Jammed")  # camera.LEVELS (not imported: camera.py needs Pillow)
 SCHEMA_VERSION = 1  # data.json format; raise it when a field changes meaning or is removed
 SGT = ZoneInfo("Asia/Singapore")
@@ -1088,33 +1088,28 @@ def camera_level(score):
 
 
 def camera_json(db_path, now):
-    """The camera ratings for data.json: `today` = every 10-min slot of today's service day as
-    ["HH:MM", to Johor level, to Woodlands level] (None = not rated), `latest` = the last rated slot if at most
-    CAMERA_MAX_AGE_MIN old. None when there is nothing (no table yet, or no slot today)."""
-    start = pd.Timestamp(service_day(now)) + pd.Timedelta(hours=SERVICE_DAY_START_HOUR)
+    """The camera ratings for data.json: `latest` = the last rated slot if at most CAMERA_MAX_AGE_MIN old,
+    `week` = camera_week(). None when there is neither (no table yet, nothing rated)."""
+    since = now - timedelta(minutes=CAMERA_MAX_AGE_MIN)
     try:
         con = sqlite3.connect(db_path, timeout=30)
         try:
-            rows = con.execute("SELECT slot, taken_at, to_johor, to_woodlands FROM camera_ratings "
-                               "WHERE slot >= ? AND slot <= ? ORDER BY slot",
-                               (f"{start:%Y-%m-%d %H:%M:%S}", f"{now:%Y-%m-%d %H:%M:%S}")).fetchall()
+            row = con.execute("SELECT slot, taken_at, to_johor, to_woodlands FROM camera_ratings WHERE slot >= ? "
+                              "AND slot <= ? AND to_johor IS NOT NULL AND to_woodlands IS NOT NULL "
+                              "ORDER BY slot DESC LIMIT 1",
+                              (f"{since:%Y-%m-%d %H:%M:%S}", f"{now:%Y-%m-%d %H:%M:%S}")).fetchone()
         finally:
             con.close()
     except sqlite3.Error:
         return None
-    week = camera_week(db_path, now)
-    if not rows:
-        return {"latest": None, "today": [], "week": week} if week else None
-    today = [[slot[11:16], camera_level(j), camera_level(w)] for slot, _, j, w in rows]
     latest = None
-    rated = [r for r in rows if r[2] is not None and r[3] is not None]
-    if rated:
-        slot, taken, j, w = rated[-1]
-        if (now - datetime.fromisoformat(slot)).total_seconds() <= CAMERA_MAX_AGE_MIN * 60:
-            latest = {"slot": slot[11:16], "taken_at": taken.replace(" ", "T"),
-                      **{k: {"level": camera_level(v), "label": CAMERA_LEVELS[camera_level(v)], "score": round(v, 2)}
-                         for k, v in (("to_johor", j), ("to_woodlands", w))}}
-    return {"latest": latest, "today": today, "week": week}
+    if row:
+        slot, taken, j, w = row
+        latest = {"slot": slot[11:16], "taken_at": taken.replace(" ", "T"),
+                  **{k: {"level": camera_level(v), "label": CAMERA_LEVELS[camera_level(v)], "score": round(v, 2)}
+                     for k, v in (("to_johor", j), ("to_woodlands", w))}}
+    week = camera_week(db_path, now)
+    return {"latest": latest, "week": week} if latest or week else None
 
 
 def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):

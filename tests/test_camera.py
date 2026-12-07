@@ -101,20 +101,19 @@ def _db(tmp_path, rows):
     return db
 
 
-def test_camera_json_today_and_latest(tmp_path):
+def test_camera_json_latest_and_week(tmp_path):
     db = _db(tmp_path, [
-        ("2026-12-07 02:50:00", "2026-12-07 02:48:00", 0.8, 0.2, 0.1, None),  # yesterday's service day
+        ("2026-11-30 23:50:00", "2026-11-30 23:48:00", 0.8, 0.2, 0.1, None),
         ("2026-12-07 15:40:00", "2026-12-07 15:37:00", 0.8, 1.4, 2.6, None),
-        ("2026-12-07 15:50:00", "2026-12-07 15:30:00", None, None, None, "stale"),
         ("2026-12-07 16:00:00", "2026-12-07 15:56:05", 0.76, 1.6, 2.91, None),
         ("2026-12-07 16:10:00", None, None, None, None, "missing")])
     out = D.camera_json(db, datetime(2026, 12, 7, 16, 12))
-    assert out["today"] == [["15:40", 1, 3], ["15:50", None, None], ["16:00", 2, 3], ["16:10", None, None]]
     assert out["latest"] == {"slot": "16:00", "taken_at": "2026-12-07T15:56:05",
                              "to_johor": {"level": 2, "label": "Busy", "score": 1.6},
                              "to_woodlands": {"level": 3, "label": "Jammed", "score": 2.91}}
-    later = D.camera_json(db, datetime(2026, 12, 7, 16, 45))  # last rated slot 45 min old: no "now", still today
-    assert later["latest"] is None and len(later["today"]) == 4
+    assert out["week"]["to_johor"]["level"]["Mon"][143] == 0  # Mon 30 Nov 23:50
+    later = D.camera_json(db, datetime(2026, 12, 7, 16, 45))  # last rated slot 45 min old: no "now", week kept
+    assert later["latest"] is None and later["week"] is not None
     json.dumps(out, allow_nan=False)
 
 
@@ -126,7 +125,7 @@ def test_camera_json_nothing_yet(tmp_path):
 def test_data_json_carries_camera():
     now = datetime(2026, 12, 7, 16, 0)
     assert D.data_json(None, now)["camera"] is None
-    cam = {"latest": None, "today": [["15:50", 1, 3]]}
+    cam = {"latest": None, "week": None}
     assert D.data_json(None, now, cam)["camera"] == cam
 
 
@@ -140,17 +139,17 @@ def test_backfill_newest_first_skips_have_and_stops_at_limit():
 
 def test_camera_week_median_per_weekday_and_slot(tmp_path):
     rows = []
-    for d, j in (("2026-11-23", 0.2), ("2026-11-30", 1.2), ("2026-11-16", 2.9)):  # three Mondays at 08:00
+    for d, j in (("2026-11-23", 0.2), ("2026-11-30", 1.2), ("2026-11-16", 2.9)):  # Mondays at 08:00; 16 Nov too old
         rows.append((f"{d} 08:00:00", f"{d} 07:58:00", 0.8, j, 3.0, None))
     rows.append(("2026-11-24 08:00:00", None, None, None, None, "missing"))  # a Tuesday never rated
     rows.append(("2026-11-25 09:10:00", "2026-11-25 09:08:00", 0.8, 2.0, 2.0, None))  # one Wednesday only
     rows.append(("2026-12-07 08:00:00", "2026-12-07 07:58:00", 0.8, 3.0, 3.0, None))  # today: not in the week
     w = D.camera_week(_db(tmp_path, rows), datetime(2026, 12, 7, 16, 0))
     i = 8 * 6  # 08:00
-    assert w["to_johor"]["level"]["Mon"][i] == 1 and w["to_johor"]["days"]["Mon"][i] == 3  # median 1.2
+    assert w["to_johor"]["level"]["Mon"][i] == 1 and w["to_johor"]["days"]["Mon"][i] == 2  # median of 0.2, 1.2
     assert w["to_woodlands"]["level"]["Mon"][i] == 3
     assert w["to_johor"]["days"]["Tue"][i] == 0 and w["to_johor"]["level"]["Tue"][i] is None
-    assert w["to_johor"]["days"]["Wed"][9 * 6 + 1] == 1 and w["to_johor"]["level"]["Wed"][9 * 6 + 1] is None
+    assert w["to_johor"]["days"]["Wed"][9 * 6 + 1] == 1 and w["to_johor"]["level"]["Wed"][9 * 6 + 1] == 2  # one day is enough
     assert len(w["to_johor"]["level"]["Sun"]) == 144 and w["to"] == "2026-12-06"
     json.dumps(w, allow_nan=False)
     assert D.camera_week(tmp_path / "none.db", datetime(2026, 12, 7)) is None  # no table yet

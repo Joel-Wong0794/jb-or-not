@@ -11,19 +11,16 @@ LTA traffic camera 2701 looks along the Causeway from the Singapore end. Every 1
 | Upper, next to the open water | **To Johor**, away from the camera | Red tail lights |
 | Lower, next to the railway and water pipes | **To Woodlands**, towards the camera | White headlights |
 
-Each gets a level: **Clear, Moderate, Busy or Jammed**. The V2 page shows, above the live camera pictures:
+Each gets a level: **Clear, Moderate, Busy or Jammed**. The V2 page shows, above the live camera pictures, only the direction picked at the top of the page (Going to JB = To Johor, Returning to Singapore = To Woodlands):
 
-- **Now:** the latest reading for each direction, with the time the image was taken (hidden once it is over 45 min old).
-- **Today, every 10 min:** one row per hour, newest first, six squares per row (:00 to :50). Each square has two bars, to Johor on top and to Woodlands below, coloured by level. The last 3 hours are open and earlier hours are folded. Tapping a square shows its time and both levels.
-- **The usual week:** one grid per direction, a row per weekday and a cell per 10 minutes from midnight, coloured by the median rating of that weekday and time over the past 4 weeks (public holidays, their eves and last days off left out; blank where fewer than 2 days were rated). The current slot is outlined; tapping a row shows the time, the usual level and how many days it is from. This follows the layout of the "Causeway Good Times" page, which rates the same camera by hand.
+- **Now:** the latest reading, with the time the image was taken (hidden once it is over 45 min old).
+- **The usual week:** a row per weekday and a cell per 10 minutes from midnight, coloured by the median rating of that weekday and time over the past 2 weeks (public holidays, their eves and last days off left out; blank where nothing was rated). The current slot is outlined; tapping a row shows the time, the usual level and how many days it is from. This follows the layout of the "Causeway Good Times" page, which rates the same camera by hand.
 
-<img src="camera/page_dark.png" alt="The V2 page's camera section on a phone, dark theme" width="300"> <img src="camera/page_light.png" alt="The same section, light theme" width="300">
+<img src="camera/page_to_johor.jpg" alt="The camera section with Going to JB picked: To Johor" width="300">
 
-<img src="camera/week_dark.jpg" alt="The usual week per direction, dark theme" width="300"> <img src="camera/week_light.jpg" alt="The same, light theme" width="300">
+_Previewed on the laptop at 19:17 on Mon 7 Dec, with 23 Nov – 6 Dec frames rated from 05:00–01:00 only, so the small hours of the usual week are blank here; the VM rates all 24 hours._
 
-_The usual week as previewed on the laptop with 16 Nov – 6 Dec frames (05:00–01:00 only, so the small hours are blank here; the VM rates all 24 hours)._
-
-Readings are stored per slot in the `camera_ratings` table. data.gov.sg keeps past images, so a slot missed (VM restart, data.gov.sg down) is filled in by the next run, up to 3 hours back. Each run also rates up to 30 older slots of the last 28 days, newest first, so the usual week fills within about a day of starting. A slot whose picture is over 15 minutes older than the slot (a stuck camera) is marked not rated, like a frame that fails the view check. The rating describes cars, lorries and motorcycles on the road. It is not used to calculate any bus time.
+Readings are stored per slot in the `camera_ratings` table. data.gov.sg keeps past images, so a slot missed (VM restart, data.gov.sg down) is filled in by the next run, up to 3 hours back. Each run also rates up to 30 older slots of the last 14 days, newest first, so the usual week fills within about 11 hours of starting. A slot whose picture is over 15 minutes older than the slot (a stuck camera) is marked not rated, like a frame that fails the view check. The rating describes cars, lorries and motorcycles on the road. It is not used to calculate any bus time.
 
 ![Sun 7 Dec 2026, 15:56: To Johor Busy, To Woodlands Jammed](../tests/fixtures/cam2701_20261207_1556.jpg)
 
