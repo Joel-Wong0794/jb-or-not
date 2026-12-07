@@ -206,3 +206,26 @@ test("Typical block for a chosen day and hour: same figures and rules as the str
   const none = L.typicalBlock(G, { day: "Sat", hour: "19", rules: RULES });
   assert.deepEqual([none.kind, none.ride, none.basis], ["none", null, "Not enough data yet"]);
 });
+
+test("whole week grid: one row per weekday, one cell per hour, rated like the strip", () => {
+  const rules = { quick_max: 10, slow_min: 25, min_days: 3 };
+  const g = { typical: {
+    Mon: { "07": { ride: { median: 27.4, days: 4 } }, "13": { ride: { median: 9.6, days: 2 } } },
+    Sat: { "18": { ride: { median: 12, days: 1 } } },
+  } };
+  const rows = L.weekGrid(g, rules);
+  assert.deepEqual(rows.map(r => r.day), L.WEEKDAYS);
+  assert.equal(rows[0].cells.length, L.HOURS.length);
+  const mon7 = rows[0].cells.find(c => c.hh === "07");
+  assert.equal(mon7.status.key, "slow"); assert.equal(mon7.rough, false);
+  assert.equal(mon7.text, "Monday, 07:00–08:00: 27 min (Slow), from 4 days");
+  const mon13 = rows[0].cells.find(c => c.hh === "13");
+  assert.equal(mon13.status.key, "moderate");  // 9.6 shows as 10 min, so Moderate like the strip
+  assert.equal(mon13.rough, true);
+  assert.match(mon13.text, /from 2 days · rough$/);
+  const empty = rows[1].cells[0];
+  assert.equal(empty.status, null);
+  assert.equal(empty.text, "Tuesday, 05:00–06:00: not enough data yet");
+  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min (Moderate), from 1 day · rough");
+  assert.equal(L.weekGrid({}, rules).length, 7);  // no typical yet: empty rows, no crash
+});

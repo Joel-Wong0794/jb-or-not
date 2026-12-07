@@ -130,6 +130,13 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .heat .c.moderate, .heatkey i.moderate { background: var(--moderate); }
 .heat .c.slow, .heatkey i.slow { background: var(--slow); }
 .heat .c.sel { outline: 2px solid var(--ink); outline-offset: 0; }
+/* the whole week: 7 rows, so taller squares that are easier to tap; rough (under 3 days) squares faded */
+.heat.week { grid-template-columns: 36px repeat(21, minmax(0, 1fr)); }
+.heat.week .c { height: 22px; cursor: pointer; }
+.heat.week .rl { line-height: 22px; }
+.heat.week .rl.today { color: var(--ink); font-weight: 650; }
+.heat.week .c.rough { opacity: .45; }
+#week .pickcap { min-height: 1.5em; }
 .heatkey { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ink2); margin: 6px 0; }
 .heatkey { flex-wrap: wrap; gap: 4px 12px; }
 .heatkey span { display: inline-flex; align-items: center; gap: 4px; }

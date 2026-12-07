@@ -180,6 +180,18 @@ export function typicalBlock(g, { day, hour, rules }) {
   return fillUsual(b, ((g.typical && g.typical[day]) || {})[hour], g, rules);
 }
 
+// The whole week at a glance: a row per weekday, a cell per hour on the axis, each rated Quick / Moderate / Slow
+// from the usual ride (past 4 weeks, as the Typical block). text = the tap caption, with the word beside the colour.
+export function weekGrid(g, rules) {
+  return WEEKDAYS.map(day => ({ day, cells: HOURS.map(hh => {
+    const b = typicalBlock(g, { day, hour: hh, rules });
+    const head = `${DAY_NAMES[day]}, ${hourLabel(hh)}: `;
+    const text = b.ride === null ? head + "not enough data yet"
+      : `${head}${minText(b.ride)} (${b.status.word}), from ${b.basis}`;
+    return { hh, ride: b.ride, status: b.status, rough: b.rough, text };
+  }) }));
+}
+
 // one short line above the strip on holidays; the strip itself still shows the normal weekday figures
 export function warningText(calendar, dir) {
   if (calendar.ph) return "Holiday today: may be busier";

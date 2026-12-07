@@ -105,6 +105,7 @@ function render() {
   renderBar();
   renderStrip(g);
   renderCams();
+  renderWeek(g);
   renderPlanControls(page);
   renderTypical(page, g);
   renderPanel(page, g);
@@ -280,13 +281,44 @@ function heatmapDetails(page, g) {
     c.classList.add("sel");
     cap.textContent = c.dataset.t;
   });
-  const r = data.rules;
-  const key = h("div", { class: "heatkey" }, ...[["quick", `Quick < ${r.quick_max}`],
-    ["moderate", `Moderate ${r.quick_max}–${r.slow_min}`], ["slow", `Slow > ${r.slow_min} min`]]
-    .map(([k, t]) => h("span", {}, h("i", { class: k }), t)));
   return h("details", {}, h("summary", { text: "More detail" }), h("h3", { text: TITLES.heat }),
     h("p", { class: "note", text: "Ride across the Causeway, by day and hour · ★ public holiday" }),
-    hm.days.length ? [grid, key, cap] : h("p", { class: "note", text: "No trips measured yet." }));
+    hm.days.length ? [grid, heatKey(), cap] : h("p", { class: "note", text: "No trips measured yet." }));
+}
+
+// Quick / Moderate / Slow key under a heatmap (the word beside the colour)
+function heatKey() {
+  const r = data.rules;
+  return h("div", { class: "heatkey" }, ...[["quick", `Quick < ${r.quick_max}`],
+    ["moderate", `Moderate ${r.quick_max}–${r.slow_min}`], ["slow", `Slow > ${r.slow_min} min`]]
+    .map(([k, t]) => h("span", {}, h("i", { class: k }), t)));
+}
+
+// The whole week: the usual ride for every weekday and hour (past 4 weeks). Tap a square to pick that day and
+// hour in Plan your day; the picked one is outlined and its figure written underneath.
+function renderWeek(g) {
+  const today = nowParts().day, rows = L.weekGrid(g, data.rules);
+  const grid = h("div", { class: "heat week", role: "grid", "aria-label": "Usual ride by weekday and hour" });
+  grid.append(h("span", {}), ...L.HOURS.map((hh, i) => h("span", { class: "hh", text: i % 3 === 0 ? hh : "" })));
+  let picked = "";
+  rows.forEach(r => {
+    grid.append(h("span", { class: `rl${r.day === today ? " today" : ""}`, text: r.day }));
+    r.cells.forEach(c => {
+      const sel = r.day === state.day && c.hh === state.hour;
+      if (sel) picked = c.text;
+      grid.append(h("span", { class: ["c", c.status && c.status.key, c.rough && "rough", sel && "sel"]
+        .filter(Boolean).join(" "), title: c.text, "data-wd": r.day, "data-wh": c.hh }));
+    });
+  });
+  grid.addEventListener("click", e => {
+    const c = e.target.closest(".c");
+    if (c) setState({ day: c.dataset.wd, hour: c.dataset.wh });
+  });
+  const any = rows.some(r => r.cells.some(c => c.ride !== null));
+  $("#week").replaceChildren(h("h3", { text: "The whole week" }),
+    h("p", { class: "note", text: "Usual ride across, past 4 weeks · tap a square to pick it" }),
+    ...(any ? [grid, heatKey(), h("p", { class: "note pickcap", "aria-live": "polite", text: picked })]
+      : [h("p", { class: "note", text: "Not enough trips yet." })]));
 }
 
 // ---------- charts (uPlot) ----------
