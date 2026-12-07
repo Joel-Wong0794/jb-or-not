@@ -192,10 +192,11 @@ export function weekGrid(g, rules) {
   }) }));
 }
 
-// one short line above the strip on holidays; the strip itself still shows the normal weekday figures
+// one short line above the strip on holidays; the strip itself still shows the normal weekday figures.
+// Neutral on purpose: Deepavali 2026 rides were quicker than usual (and buses less frequent), not busier.
 export function warningText(calendar, dir) {
-  if (calendar.ph) return "Holiday today: may be busier";
-  if (calendar.ph_eve) return "Holiday tomorrow: may be busier";
+  if (calendar.ph) return "Holiday today: times may differ, buses may run less often";
+  if (calendar.ph_eve) return "Holiday tomorrow: times may differ from usual";
   if (calendar.ph_last_day && dir === "jb-sg") return "Last day of a long weekend: the return may be busier";
   return "";
 }
