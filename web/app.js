@@ -105,6 +105,7 @@ function render() {
   renderBar();
   renderStrip(g);
   renderCams();
+  renderCamRating();
   renderWeek(g);
   renderPlanControls(page);
   renderTypical(page, g);
@@ -473,6 +474,77 @@ async function loadCams() {
     when.textContent = "taken " + c.timestamp.slice(11, 16);
   });
 }
+
+// traffic per direction, rated from camera 2701 every 10 min by camera.py on the VM (see logic.cameraRows/Grid):
+// the latest reading as two tiles, then today's 10-min readings, the last 3 hours open and earlier ones folded
+const CAM_OPEN_HOURS = 3;
+function renderCamRating() {
+  const cam = data.camera, box = $("#camrate");
+  const rows = L.cameraRows(cam && cam.latest, Date.now()), grid = L.cameraGrid(cam && cam.today);
+  box.hidden = !rows.length && !grid.length;
+  if (box.hidden) return;
+  const cell = (c, v) => h("i", { class: v === undefined ? "c" : v === null ? "c nr" : `c lv${v}` });
+  const hourRow = r => h("div", { class: "camh" }, h("span", { class: "hh", text: `${r.hour}:00` }),
+    ...r.cells.map(c => h("button", { type: "button", class: "slot", "data-t": c.t, "aria-label": L.cameraCellText(c) },
+      cell(c, c.j), cell(c, c.w))));
+  const head = h("div", { class: "camh head" }, h("span", { class: "hh" }),
+    ...["00", "10", "20", "30", "40", "50"].map(m => h("span", { class: "mm", text: `:${m}` })));
+  const open = grid.slice(0, CAM_OPEN_HOURS), rest = grid.slice(CAM_OPEN_HOURS);
+  box.replaceChildren(
+    rows.length ? h("p", { class: "camwhen", text: `Traffic on the Causeway, camera at ${cam.latest.taken_at.slice(11, 16)}` }) : null,
+    rows.length ? h("div", { class: "camrows" }, ...rows.map(r => h("div", { class: `blk ${r.cls} camr`, role: "group",
+      "aria-label": `${r.name}: ${r.label}` }, h("span", { class: "t", text: r.name }),
+      h("span", { class: "st", text: r.label })))) : null,
+    grid.length ? h("div", { class: "camgrid" },
+      h("p", { class: "camwhen", text: "Today, every 10 min · top: to Johor, bottom: to Woodlands" }),
+      head, ...open.map(hourRow),
+      rest.length ? h("details", { class: "camearlier" }, h("summary", { text: "Earlier today" }), ...rest.map(hourRow)) : null,
+      h("p", { class: "camtip", id: "camtip", role: "status", text: "Tap a square for its time and levels." }),
+      h("p", { class: "camkey" }, ...L.CAM_LEVELS.map((w, i) => h("span", {}, h("i", { class: `c lv${i}` }), w)),
+        h("span", {}, h("i", { class: "c nr" }), "not rated"))) : null,
+    ...camWeeks(cam && cam.week),
+    h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." }));
+}
+// the usual week from the camera, one grid per direction: rows Mon-Sun, a cell per 10 min from 00:00, coloured by
+// the usual level (past 4 weeks, holidays out); the current slot is outlined. Tap a cell for its time and level.
+const CAM_SIDES = [["to_johor", "To Johor"], ["to_woodlands", "To Woodlands"]];
+function camWeeks(week) {
+  const out = [];
+  const p = nowParts(), cal = p.hour < 3 ? L.WEEKDAYS[(L.WEEKDAYS.indexOf(p.day) + 1) % 7] : p.day;
+  const nowI = p.hour * 6 + Math.floor(p.minute / 10);
+  for (const [side, name] of CAM_SIDES) {
+    const rows = L.cameraWeek(week, side);
+    if (!rows.some(r => r.cells.some(c => c.v !== null))) continue;
+    const grid = h("div", { class: "camweek", role: "img", "aria-label": `${name}: usual traffic by weekday and time` },
+      h("span", {}), h("span", { class: "hrs" }, ...[0, 3, 6, 9, 12, 15, 18, 21].map(x => h("span", { text: String(x).padStart(2, "0") }))));
+    rows.forEach(r => {
+      grid.append(h("span", { class: `rl${r.day === cal ? " today" : ""}`, text: r.day }),
+        h("span", { class: "cells", "data-wd": r.day }, ...r.cells.map((c, i) => h("i", {
+          class: [c.v === null ? "c" : `c lv${c.v}`, r.day === cal && i === nowI && "now"].filter(Boolean).join(" ") }))));
+    });
+    out.push(h("div", { class: "camweekbox", "data-side": side },
+      h("p", { class: "camwhen", text: `${name}: the usual week, every 10 min` }), grid,
+      h("p", { class: "camtip", role: "status", text: "Tap a row for that time." })));
+  }
+  if (out.length) out.push(h("p", { class: "note", text: `Past 4 weeks of camera readings, holidays left out. Blank: fewer than ${week.min_days} days.` }));
+  return out;
+}
+document.addEventListener("click", e => {
+  const row = e.target.closest && e.target.closest(".camweek .cells");
+  if (!row) return;
+  const box = row.closest(".camweekbox"), r = row.getBoundingClientRect();
+  const i = Math.max(0, Math.min(143, Math.floor((e.clientX - r.left) / r.width * 144)));
+  const c = L.cameraWeek(data.camera && data.camera.week, box.dataset.side).find(x => x.day === row.dataset.wd).cells[i];
+  box.querySelector(".camtip").textContent = L.cameraWeekText(row.dataset.wd, c);
+  box.querySelectorAll("i.pick").forEach(x => x.classList.remove("pick"));
+  row.children[i].classList.add("pick");
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("#camrate .slot");
+  if (!b) return;
+  const t = b.dataset.t, cells = L.cameraGrid(data.camera && data.camera.today).flatMap(r => r.cells);
+  $("#camtip").textContent = L.cameraCellText(cells.find(c => c.t === t) || { t });
+});
 
 // camera viewer: tap to open, pinch / wheel / buttons to zoom, drag to pan (as V1)
 function lightbox() {

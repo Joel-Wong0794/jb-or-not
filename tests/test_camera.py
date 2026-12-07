@@ -1,0 +1,156 @@
+"""camera.py: crops, features, numpy scoring, the view check, slots to fetch, and dashboard.camera_json/camera_week."""
+import json
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+import camera as K
+import dashboard as D
+
+FRAME = Path(__file__).parent / "fixtures" / "cam2701_20261207_1556.jpg"  # Sun 7 Dec 15:56, Woodlands side packed
+TAKEN = datetime(2026, 12, 7, 15, 56)
+
+
+@pytest.fixture(scope="module")
+def model():
+    return K.load_model()
+
+
+def test_strip_shape_and_features():
+    a = K.strip_arrays(Image.open(FRAME))
+    assert set(a) == {"jb", "sg"} and a["jb"].shape == (K.STRIP_H, K.STRIP_W, 3)
+    f = K.strip_features(a["sg"], np.zeros((K.STRIP_H, K.STRIP_W)))
+    assert len(f) == K.SEG * len(K.FEATURES)
+    day, night = K.model_input(f, False), K.model_input(f, True)
+    assert len(day) == 2 * len(f) + 1
+    assert not day[len(f):].any()  # by day the night flag and night interactions are all 0
+    assert np.allclose(night[len(f) + 1:], f)
+
+
+def test_night_from_the_clock():
+    assert K.is_night(datetime(2026, 12, 7, 6, 59)) and K.is_night(datetime(2026, 12, 7, 19, 0))
+    assert not K.is_night(datetime(2026, 12, 7, 7, 0)) and not K.is_night(datetime(2026, 12, 7, 18, 59))
+
+
+def test_model_file_matches_the_features(model):
+    m, bases = model
+    n = 2 * K.SEG * len(K.FEATURES) + 1
+    for side in K.SIDES:
+        w = m["sides"][side]
+        assert len(w["mean"]) == len(w["scale"]) == n
+        assert np.array(w["coef"]).shape == (len(w["classes"]), n)
+    for s in K.QUADS:
+        assert bases[f"{s}_day"].shape == (K.STRIP_H, K.STRIP_W)
+    assert bases["scenery_day"].shape == (int(K.SCENERY.sum()),)
+
+
+def test_score_is_a_level_with_probabilities(model):
+    m, _ = model
+    x = np.zeros(2 * K.SEG * len(K.FEATURES) + 1)
+    e, p = K.score(m["sides"]["to_johor"], x)
+    assert 0 <= e <= 3 and p.sum() == pytest.approx(1) and (p >= 0).all()
+
+
+def test_real_frame_is_rated(model):
+    out = K.rate(Image.open(FRAME), TAKEN, *model)
+    assert out["view_ok"] and out["view"] > K.VIEW_MIN
+    assert out["to_woodlands"] == {"level": 3, "label": "Jammed", "score": pytest.approx(2.9, abs=0.2)}
+    assert out["to_johor"]["label"] in ("Moderate", "Busy")
+    json.dumps(out, allow_nan=False)
+
+
+def test_blank_or_moved_view_is_not_rated(model):
+    out = K.rate(Image.new("RGB", (960, 540), (128, 128, 128)), TAKEN, *model)
+    assert out == {"view_ok": False, "view": 0.0, "to_johor": None, "to_woodlands": None}
+    # the same frame shifted 60 px across and 40 px down: the scenery no longer lines up
+    moved = Image.open(FRAME).convert("RGB").transform((960, 540), Image.AFFINE, (1, 0, 60, 0, 1, 40))
+    assert not K.rate(moved, TAKEN, *model)["view_ok"]
+
+
+def test_slots_on_the_10_minute_marks():
+    assert K.slot_floor(datetime(2026, 12, 7, 16, 17, 45)) == datetime(2026, 12, 7, 16, 10)
+    now = datetime(2026, 12, 7, 16, 12)
+    assert K.due_slots(now, set(), catchup_min=30) == [datetime(2026, 12, 7, 15, 40), datetime(2026, 12, 7, 15, 50),
+                                                       datetime(2026, 12, 7, 16, 0), datetime(2026, 12, 7, 16, 10)]
+    have = {"2026-12-07 15:40:00", "2026-12-07 16:00:00"}  # a missed run left gaps: only those are fetched
+    assert K.due_slots(now, have, catchup_min=30) == [datetime(2026, 12, 7, 15, 50), datetime(2026, 12, 7, 16, 10)]
+
+
+def test_slot_row_rated_missing_stale_view(model):
+    slot = datetime(2026, 12, 7, 16, 0)
+    im = Image.open(FRAME)
+    r = K.slot_row(slot, (im, TAKEN), *model)
+    assert r["slot"] == "2026-12-07 16:00:00" and r["taken_at"] == "2026-12-07 15:56:00" and r["note"] is None
+    assert r["to_woodlands"] == pytest.approx(2.9, abs=0.2) and r["to_johor"] is not None
+    assert K.slot_row(slot, None, *model)["note"] == "missing"
+    stuck = K.slot_row(slot, (im, datetime(2026, 12, 7, 15, 40)), *model)  # picture 20 min old at its slot
+    assert stuck["note"] == "stale" and stuck["to_johor"] is None
+    blank = K.slot_row(slot, (Image.new("RGB", (960, 540), (128, 128, 128)), TAKEN), *model)
+    assert blank["note"] == "view" and blank["to_woodlands"] is None
+
+
+def _db(tmp_path, rows):
+    db = tmp_path / "c.db"
+    con = K.open_db(db)
+    con.executemany("INSERT INTO camera_ratings VALUES (?, ?, ?, ?, ?, ?)", rows)
+    con.commit()
+    con.close()
+    return db
+
+
+def test_camera_json_today_and_latest(tmp_path):
+    db = _db(tmp_path, [
+        ("2026-12-07 02:50:00", "2026-12-07 02:48:00", 0.8, 0.2, 0.1, None),  # yesterday's service day
+        ("2026-12-07 15:40:00", "2026-12-07 15:37:00", 0.8, 1.4, 2.6, None),
+        ("2026-12-07 15:50:00", "2026-12-07 15:30:00", None, None, None, "stale"),
+        ("2026-12-07 16:00:00", "2026-12-07 15:56:05", 0.76, 1.6, 2.91, None),
+        ("2026-12-07 16:10:00", None, None, None, None, "missing")])
+    out = D.camera_json(db, datetime(2026, 12, 7, 16, 12))
+    assert out["today"] == [["15:40", 1, 3], ["15:50", None, None], ["16:00", 2, 3], ["16:10", None, None]]
+    assert out["latest"] == {"slot": "16:00", "taken_at": "2026-12-07T15:56:05",
+                             "to_johor": {"level": 2, "label": "Busy", "score": 1.6},
+                             "to_woodlands": {"level": 3, "label": "Jammed", "score": 2.91}}
+    later = D.camera_json(db, datetime(2026, 12, 7, 16, 45))  # last rated slot 45 min old: no "now", still today
+    assert later["latest"] is None and len(later["today"]) == 4
+    json.dumps(out, allow_nan=False)
+
+
+def test_camera_json_nothing_yet(tmp_path):
+    assert D.camera_json(tmp_path / "none.db", datetime(2026, 12, 7, 16, 0)) is None  # no table
+    assert D.camera_json(_db(tmp_path, []), datetime(2026, 12, 7, 16, 0)) is None
+
+
+def test_data_json_carries_camera():
+    now = datetime(2026, 12, 7, 16, 0)
+    assert D.data_json(None, now)["camera"] is None
+    cam = {"latest": None, "today": [["15:50", 1, 3]]}
+    assert D.data_json(None, now, cam)["camera"] == cam
+
+
+def test_backfill_newest_first_skips_have_and_stops_at_limit():
+    now = datetime(2026, 12, 7, 16, 12)
+    got = K.backfill_slots(now, {"2026-12-07 12:50:00"}, days=1, limit=3, catchup_min=180)
+    # catch-up covers 13:10 onwards; backfill starts the slot before, skips the one already tried
+    assert got == [datetime(2026, 12, 7, 13, 0), datetime(2026, 12, 7, 12, 40), datetime(2026, 12, 7, 12, 30)]
+    assert K.backfill_slots(now, set(), days=1, limit=999, catchup_min=180)[-1] == datetime(2026, 12, 6, 16, 10)
+
+
+def test_camera_week_median_per_weekday_and_slot(tmp_path):
+    rows = []
+    for d, j in (("2026-11-23", 0.2), ("2026-11-30", 1.2), ("2026-11-16", 2.9)):  # three Mondays at 08:00
+        rows.append((f"{d} 08:00:00", f"{d} 07:58:00", 0.8, j, 3.0, None))
+    rows.append(("2026-11-24 08:00:00", None, None, None, None, "missing"))  # a Tuesday never rated
+    rows.append(("2026-11-25 09:10:00", "2026-11-25 09:08:00", 0.8, 2.0, 2.0, None))  # one Wednesday only
+    rows.append(("2026-12-07 08:00:00", "2026-12-07 07:58:00", 0.8, 3.0, 3.0, None))  # today: not in the week
+    w = D.camera_week(_db(tmp_path, rows), datetime(2026, 12, 7, 16, 0))
+    i = 8 * 6  # 08:00
+    assert w["to_johor"]["level"]["Mon"][i] == 1 and w["to_johor"]["days"]["Mon"][i] == 3  # median 1.2
+    assert w["to_woodlands"]["level"]["Mon"][i] == 3
+    assert w["to_johor"]["days"]["Tue"][i] == 0 and w["to_johor"]["level"]["Tue"][i] is None
+    assert w["to_johor"]["days"]["Wed"][9 * 6 + 1] == 1 and w["to_johor"]["level"]["Wed"][9 * 6 + 1] is None
+    assert len(w["to_johor"]["level"]["Sun"]) == 144 and w["to"] == "2026-12-06"
+    json.dumps(w, allow_nan=False)
+    assert D.camera_week(tmp_path / "none.db", datetime(2026, 12, 7)) is None  # no table yet
