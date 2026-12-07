@@ -131,8 +131,8 @@ test("no gap where V1 hides it", () => {
 test("holiday warning line", () => {
   const cal = (o = {}) => ({ ph: false, ph_eve: false, ph_last_day: false, ...o });
   assert.equal(L.warningText(cal(), "jb-sg"), "");
-  assert.equal(L.warningText(cal({ ph: true }), "sg-jb"), "Holiday today: may be busier");
-  assert.equal(L.warningText(cal({ ph_eve: true }), "sg-jb"), "Holiday tomorrow: may be busier");
+  assert.equal(L.warningText(cal({ ph: true }), "sg-jb"), "Holiday today: times may differ, buses may run less often");
+  assert.equal(L.warningText(cal({ ph_eve: true }), "sg-jb"), "Holiday tomorrow: times may differ from usual");
   assert.equal(L.warningText(cal({ ph_last_day: true }), "jb-sg"), "Last day of a long weekend: the return may be busier");
   assert.equal(L.warningText(cal({ ph_last_day: true }), "sg-jb"), "");  // the return crush is JB -> SG only
 });
