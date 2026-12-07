@@ -28,6 +28,13 @@ export function defaultHour(parts) {
   return HOURS.includes(h) ? h : "05";
 }
 
+// Plan your day's picked day and hour, as the clock moves from `was` to `now` ({ day, hh }): each one that still
+// equals the old "now" moves on with it; one the viewer picked stays. `was` null (first render) changes nothing.
+export function followNow(pick, was, now) {
+  if (!was) return { day: pick.day, hour: pick.hour };
+  return { day: pick.day === was.day ? now.day : pick.day, hour: pick.hour === was.hh ? now.hh : pick.hour };
+}
+
 // Share link, as V1: values in any order, e.g. #jb-sg,Sat,950,18,ride. Anything unknown is ignored, so a
 // hand-edited or old link can't inject anything (values are only ever compared against these lists).
 export function parseHash(hash, { dirs, grps }) {
