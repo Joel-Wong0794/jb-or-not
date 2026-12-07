@@ -118,15 +118,33 @@ export function calendarCells(coverage, today) {
 
 // ---------- the "now + 3 hours" strip (step 3) ----------
 
-// Quick / Moderate / Slow from the ride minutes as shown (rounded), the same bands for every hour and direction:
-// < quick_max Quick, up to slow_min Moderate, above it Slow (data.json rules: 10 and 25)
-export function statusOf(min, rules) {
-  if (min === null || min === undefined) return null;
-  const m = Math.round(min);
-  if (m < rules.quick_max) return { key: "quick", word: "Quick" };
-  if (m <= rules.slow_min) return { key: "moderate", word: "Moderate" };
-  return { key: "slow", word: "Slow" };
+// Colours compare a figure with its own weekday's usual (user, 7 Dec 2026), so Saturday's peak shows as slow even
+// when it beats a weekday morning. base = dayBase: the median of that weekday's hourly medians (each service hour
+// counts once, so busy hours with many trips don't outweigh quiet ones). A figure is Quicker / Slower (for the gap:
+// More often / Less often) once it is REL.pct (25%) and at least REL.min (2) minutes away from the base.
+export const REL = { pct: 0.25, min: 2 };
+const WORDS = { ride: ["Quicker", "Usual", "Slower"], gap: ["More often", "Usual", "Less often"] };
+const KEYS = ["quick", "usual", "slow"];
+
+export function dayBase(g, day, kind = "ride") {
+  const byHour = (g && g.typical && g.typical[day]) || {};
+  const v = HOURS.map(hh => byHour[hh] && byHour[hh][kind] && byHour[hh][kind].median)
+    .filter(m => m !== undefined && m !== null).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const i = Math.floor(v.length / 2);
+  return v.length % 2 ? v[i] : (v[i - 1] + v[i]) / 2;
 }
+
+// status of the minutes as shown (rounded) against base; null when either is missing
+export function statusOf(min, base, kind = "ride") {
+  if (min === null || min === undefined || base === null || base === undefined) return null;
+  const m = Math.round(min), d = Math.max(REL.min, REL.pct * base);
+  const i = m < base - d ? 0 : m > base + d ? 2 : 1;
+  return { key: KEYS[i], word: WORDS[kind][i] };
+}
+
+// "2026-12-06" -> "Sun" (the weekday whose usual a heatmap row is compared with)
+export const weekdayOf = iso => WEEKDAYS[(new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7];
 
 // Four blocks: now, then the next 3 hours (the usual figure for today's weekday at that hour, past 4 weeks).
 // Now = expected (g.forecast for this hour: the usual adjusted by how the last hour ran; only some buses have one,
@@ -141,7 +159,7 @@ export function stripBlocks(g, { hour, day, rules, stale = false }) {
     // lead = the big number: the gap between buses where it's shown (the first question at the berth), else the
     // ride; the same for all four blocks of a bus so they line up
     const b = { hh, label: i === 0 ? "Now" : `${hh}:00`, kind: "none", ride: null, gap: null, status: null,
-      basis: "", rough: false, lead: g.gap_shown ? "gap" : "ride" };
+      basis: "", rough: false, gapStatus: null, lead: g.gap_shown ? "gap" : "ride" };
     const expected = i === 0 && !stale && g.forecast ? g.forecast[hh] : undefined;
     if (expected !== undefined && expected !== null) {
       Object.assign(b, { kind: "expected", ride: expected,
@@ -153,8 +171,8 @@ export function stripBlocks(g, { hour, day, rules, stale = false }) {
     } else if (!HOURS.includes(hh)) {
       b.basis = "No buses";
       b.status = null;
-    } else fillUsual(b, byHour[hh], g, rules);
-    if (b.kind === "live" || b.kind === "expected") b.status = statusOf(b.ride, rules);
+    } else fillUsual(b, byHour[hh], g, rules, day);
+    if (b.kind === "live" || b.kind === "expected") rate(b, g, day);
     blocks.push(b);
   }
   return blocks;
@@ -162,26 +180,32 @@ export function stripBlocks(g, { hour, day, rules, stale = false }) {
 
 // the usual figure for one weekday and hour (s = data.json typical[day][hh]): shared by the strip's later hours
 // and the Typical block under the hour picker, so the two always agree
-function fillUsual(b, s, g, rules) {
+function fillUsual(b, s, g, rules, day) {
   if (s && s.ride) {
     const rough = s.ride.days < rules.min_days;
     Object.assign(b, { kind: "usual", ride: s.ride.median, rough,
       basis: plural(s.ride.days, "day") + (rough ? " · rough" : "") });
   } else b.basis = "Not enough data yet";
   if (g.gap_shown && s && s.gap) b.gap = s.gap.median;
-  b.status = statusOf(b.ride, rules);
+  return rate(b, g, day);
+}
+
+// a block's ride and gap, each against its weekday's usual (see statusOf)
+function rate(b, g, day) {
+  b.status = statusOf(b.ride, dayBase(g, day, "ride"), "ride");
+  b.gapStatus = statusOf(b.gap, dayBase(g, day, "gap"), "gap");
   return b;
 }
 
 // "Typical Friday, 19:00–20:00": the same block as the strip, for the day and hour picked in Plan your day
 export function typicalBlock(g, { day, hour, rules }) {
   const b = { hh: hour, label: `Typical ${DAY_NAMES[day]}, ${hourLabel(hour)}`, kind: "none", ride: null, gap: null,
-    status: null, basis: "", rough: false, lead: g.gap_shown ? "gap" : "ride" };
-  return fillUsual(b, ((g.typical && g.typical[day]) || {})[hour], g, rules);
+    status: null, basis: "", rough: false, gapStatus: null, lead: g.gap_shown ? "gap" : "ride" };
+  return fillUsual(b, ((g.typical && g.typical[day]) || {})[hour], g, rules, day);
 }
 
-// The whole week at a glance: a row per weekday, a cell per hour on the axis, each rated Quick / Moderate / Slow
-// from the usual ride (past 4 weeks, as the Typical block). text = the tap caption, with the word beside the colour.
+// The whole week at a glance: a row per weekday, a cell per hour on the axis, each rated Quicker / Usual / Slower
+// against that weekday's own usual ride (past 4 weeks, as the Typical block). text = the tap caption, with the word beside the colour.
 export function weekGrid(g, rules) {
   return WEEKDAYS.map(day => ({ day, cells: HOURS.map(hh => {
     const b = typicalBlock(g, { day, hour: hh, rules });

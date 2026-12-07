@@ -131,28 +131,32 @@ function renderBar() {
 }
 
 
-// One block (strip hour or Typical): "Bus every" as the big number where the gap is shown, then "Ride across N min"
-// with its Quick / Moderate / Slow rating (the bands rate the ride); else the ride is the big number.
+// One block (strip hour or Typical): "Bus every" as the big number where the gap is shown, then "Ride across N min";
+// else the ride is the big number. Each figure carries its own word (More often / Usual / Less often for the gap,
+// Quicker / Usual / Slower for the ride: against this weekday's usual, logic.statusOf); the top border follows the
+// big number.
 // button: strip blocks are tappable (open that hour in Plan your day); src: show "live" / "usually".
 function blockEl(b, { button = false, src = true } = {}) {
-  const cls = ["blk", b.status ? b.status.key : "none", b.rough ? "rough" : ""].filter(Boolean).join(" ");
+  const lead = b.lead === "gap" ? b.gapStatus : b.status;
+  const cls = ["blk", lead ? lead.key : "none", b.rough ? "rough" : ""].filter(Boolean).join(" ");
+  const word = st => h("span", { class: `st${st ? " " + st.key : ""}`, text: st ? st.word : " " });
   const from = !src ? "" : ({ live: "live", expected: "expected", usual: "usually" })[b.kind] || "";
   const num = v => (v === null ? "—" : String(Math.round(v)));
   const big = (value, what) => [h("span", { class: "lbl", text: what }),
     h("span", { class: "big" }, num(value), value === null ? null : h("small", { text: "min" }))];
   const rideLine = h("span", { class: "rl2" }, "Ride across ", h("b", { text: `${num(b.ride)} min` }),
-    b.status ? h("span", { class: "st", text: ` ${b.status.word}` }) : null);
+    " ", b.status ? word(b.status) : null);
   const label = [b.label, from,
-    b.gap === null ? "" : `a bus every ${Math.round(b.gap)} min`,
-    b.ride === null ? b.basis : `ride across the Causeway ${num(b.ride)} min, ${b.status.word}`,
+    b.gap === null ? "" : `a bus every ${Math.round(b.gap)} min` + (b.gapStatus ? `, ${b.gapStatus.word}` : ""),
+    b.ride === null ? b.basis : `ride across the Causeway ${num(b.ride)} min` + (b.status ? `, ${b.status.word}` : ""),
     b.ride === null ? "" : `based on ${b.basis}`].filter(Boolean).join(", ");
   const attrs = button
     ? { type: "button", class: cls, "data-strip": b.hh, disabled: !L.HOURS.includes(b.hh), "aria-label": label }
     : { class: cls + " wide", role: "group", "aria-label": label };
   return h(button ? "button" : "div", attrs,
     h("span", { class: "t", text: b.label }), src ? h("span", { class: "src", text: from || " " }) : null,
-    ...(b.lead === "gap" ? [...big(b.gap, "Bus every"), rideLine]
-      : [...big(b.ride, "Ride across"), h("span", { class: "st", text: b.status ? b.status.word : " " })]),
+    ...(b.lead === "gap" ? [...big(b.gap, "Bus every"), word(b.gapStatus), rideLine]
+      : [...big(b.ride, "Ride across"), word(b.status)]),
     h("span", { class: "ba", text: b.basis }));
 }
 
@@ -224,7 +228,7 @@ function renderPanel(page, g) {
     const med = L.series(byHour, "ride", "median");
     if (med.some(v => v !== null)) {
       const isToday = day === nowParts().day && day === data.weekday;
-      kids.push(chartBox(el => lineChart(el, { byHour, kind: "ride", best: g.best[day], worst: g.worst[day],
+      kids.push(chartBox(el => lineChart(el, { byHour, kind: "ride", base: L.dayBase(g, day, "ride"), best: g.best[day], worst: g.worst[day],
         dots: isToday ? g.today : [], ytitle: "minutes across Causeway", count: "trips",
         headline: m => `Median ride time across Causeway: ${Math.round(m)} min` }), `Median ride by hour, ${L.DAY_NAMES[day]}`));
       kids.push(legend(day, g, isToday && g.today.length));
@@ -235,7 +239,7 @@ function renderPanel(page, g) {
     kids.push(h("h3", { text: `Waiting at the ${page.berth} berth` }));
     if (!g.gap_shown) kids.push(h("p", { class: "note", text: "Not enough data yet." }));
     else if (L.series(byHour, "gap", "median").some(v => v !== null))
-      kids.push(chartBox(el => lineChart(el, { byHour, kind: "gap", best: [], worst: [], dots: [],
+      kids.push(chartBox(el => lineChart(el, { byHour, kind: "gap", base: L.dayBase(g, day, "gap"), best: [], worst: [], dots: [],
         ytitle: "minutes between buses", count: "gaps between buses", height: 240,
         headline: m => `A bus every ${Math.round(m)} min` }), `Minutes between buses by hour, ${L.DAY_NAMES[day]}`));
     else kids.push(h("p", { class: "note", text: `Not enough ${day} data yet.` }));
@@ -268,9 +272,10 @@ function heatmapDetails(page, g) {
   const grid = h("div", { class: "heat", role: "grid", "aria-label": TITLES.heat });
   grid.append(h("span", {}), ...hm.hours.map((hh, i) => h("span", { class: "hh", text: i % 3 === 0 ? hh : "" })));
   hm.days.forEach((d, r) => {
+    const base = L.dayBase(g, L.weekdayOf(d), "ride");
     grid.append(h("span", { class: "rl", text: L.dayLabel(d) + (ph.has(d) ? " ★" : "") }));
     hm.hours.forEach((hh, c) => {
-      const v = hm.median[r][c], st = L.statusOf(v, data.rules);  // same Quick / Moderate / Slow as the strip
+      const v = hm.median[r][c], st = L.statusOf(v, base);  // against that date's weekday usual, as the strip
       const text = v === null ? `${L.dayLabel(d)}, ${L.slotLabel(hh)}: no trips`
         : `${L.dayLabel(d)}, ${L.slotLabel(hh)}: ${L.minText(v)} (${st && st.word}), from ${hm.n[r][c]} trips`;
       grid.append(h("span", { class: `c${st ? " " + st.key : ""}`, title: text, "data-t": text }));
@@ -288,12 +293,10 @@ function heatmapDetails(page, g) {
     hm.days.length ? [grid, heatKey(), cap] : h("p", { class: "note", text: "No trips measured yet." }));
 }
 
-// Quick / Moderate / Slow key under a heatmap (the word beside the colour)
+// key under a heatmap: each colour against that weekday's usual ride (the word beside the colour)
 function heatKey() {
-  const r = data.rules;
-  return h("div", { class: "heatkey" }, ...[["quick", `Quick < ${r.quick_max}`],
-    ["moderate", `Moderate ${r.quick_max}–${r.slow_min}`], ["slow", `Slow > ${r.slow_min} min`]]
-    .map(([k, t]) => h("span", {}, h("i", { class: k }), t)));
+  return h("div", { class: "heatkey" }, ...[["quick", "Quicker"], ["usual", "Usual"], ["slow", "Slower"]]
+    .map(([k, t]) => h("span", {}, h("i", { class: k }), t)), h("span", { text: "than usual for that weekday" }));
 }
 
 // The whole week: the usual ride for every weekday and hour (past 4 weeks). Tap a square to pick that day and
@@ -367,9 +370,9 @@ function lineChart(el, o) {
   const tip = h("div", { class: "tip", hidden: true, "aria-hidden": "true" });
   const dotsX = o.dots.map(d => L.hourX(d.left.slice(0, 2)) + +d.left.slice(3) / 60);
   const opts = baseOpts(el, o.height || 280, o.ytitle, xtitle);
-  // ride chart: each hour's dot is coloured by its Quick / Moderate / Slow band (drawn in the draw hook below,
-  // with a ring in the background colour so a green dot still shows on a green best-times band)
-  const banded = o.kind === "ride";
+  // each hour's dot is coloured against this weekday's usual (drawn in the draw hook below, with a ring in the
+  // background colour so a green dot still shows on a green best-times band)
+  const banded = o.base !== null && o.base !== undefined;
   opts.series = [{}, { stroke: accent, width: 2,
     points: { show: !banded, size: 7, fill: accent, stroke: accent } },
     { stroke: "transparent", width: 0, points: { show: false } }, { stroke: "transparent", width: 0, points: { show: false } }];
@@ -389,7 +392,7 @@ function lineChart(el, o) {
       if (banded) {
         ctx.lineWidth = 2 * dpr; ctx.strokeStyle = surface;
         med.forEach((m, i) => {
-          const st = L.statusOf(m, data.rules);
+          const st = L.statusOf(m, o.base, o.kind);
           if (!st) return;
           ctx.fillStyle = css(`--${st.key}`);
           ctx.beginPath();

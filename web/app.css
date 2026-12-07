@@ -46,9 +46,10 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .dirs button { min-height: 52px; }
 .dirs small { display: block; font-size: 12px; opacity: .85; font-weight: 400; }
 
-/* status colours (Quick / Moderate / Slow): always paired with the word, never colour alone */
-:root, :root[data-theme="dark"] { --quick: #3fbf8a; --moderate: #e3a33b; --slow: #f07a7a; }
-:root[data-theme="light"] { --quick: #11704c; --moderate: #8a5600; --slow: #bb2a2a; }
+/* status colours, always paired with the word, never colour alone. Rides and gaps: quick = better than this
+   weekday's usual, usual (neutral), slow = worse. Camera levels: quick / moderate / slow */
+:root, :root[data-theme="dark"] { --quick: #3fbf8a; --moderate: #e3a33b; --slow: #f07a7a; --usual: #9aa6bb; }
+:root[data-theme="light"] { --quick: #11704c; --moderate: #8a5600; --slow: #bb2a2a; --usual: #556073; }
 
 /* holiday warning line */
 .warn { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid var(--moderate); background: var(--tile);
@@ -63,13 +64,15 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .blk { text-align: left; background: var(--tile); border: 0; border-top: 4px solid var(--line); border-radius: 12px;
   padding: 8px 8px 10px; color: var(--ink); min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .blk.quick { border-top-color: var(--quick); } .blk.moderate { border-top-color: var(--moderate); }
-.blk.slow { border-top-color: var(--slow); }
+.blk.slow { border-top-color: var(--slow); } .blk.usual { border-top-color: var(--usual); }
 .blk .t { font-size: 14px; font-weight: 650; white-space: nowrap; }
 .blk .src { font-size: 11px; color: var(--ink2); }
 .blk .big { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .blk .big small { font-size: 13px; font-weight: 500; margin-left: 2px; }
 .blk .st { font-size: 13px; font-weight: 650; }
-.blk.quick .st { color: var(--quick); } .blk.moderate .st { color: var(--moderate); } .blk.slow .st { color: var(--slow); }
+.blk.camr.quick .st { color: var(--quick); } .blk.camr.moderate .st { color: var(--moderate); }
+.blk.camr.slow .st { color: var(--slow); } /* camera tile: Clear / Moderate green, Busy amber, Jammed red */
+.blk .st.quick { color: var(--quick); } .blk .st.usual { color: var(--usual); } .blk .st.slow { color: var(--slow); }
 .blk .ev, .blk .ba { font-size: 12px; color: var(--ink2); line-height: 1.35; }
 .blk .lbl { font-size: 11px; color: var(--ink2); margin-top: 4px; }
 .blk .lbl + .big { margin-top: 0; }
@@ -125,10 +128,11 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .heat .hh { color: var(--ink2); text-align: left; overflow: visible; white-space: nowrap; }
 .heat .rl { color: var(--ink2); white-space: nowrap; padding-right: 4px; line-height: 16px; }
 .heat .c { height: 16px; border-radius: 2px; background: var(--tile); }
-/* heatmap squares in the strip's Quick / Moderate / Slow colours (the key and tap caption carry the words) */
+/* heatmap squares in the strip's colours, against each weekday's usual (the key and tap caption carry the words) */
 .heat .c.quick, .heatkey i.quick { background: var(--quick); }
 .heat .c.moderate, .heatkey i.moderate { background: var(--moderate); }
 .heat .c.slow, .heatkey i.slow { background: var(--slow); }
+.heat .c.usual, .heatkey i.usual { background: var(--usual); }
 .heat .c.sel { outline: 2px solid var(--ink); outline-offset: 0; }
 /* the whole week: 7 rows, so taller squares that are easier to tap; rough (under 3 days) squares faded */
 .heat.week { grid-template-columns: 36px repeat(21, minmax(0, 1fr)); }

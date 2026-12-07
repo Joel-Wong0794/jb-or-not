@@ -88,13 +88,27 @@ test("coverage calendar: whole weeks Monday to Sunday", () => {
 
 const RULES = { quick_max: 10, slow_min: 25, min_days: 3 };
 
-test("status from the minutes shown (rounded), the same bands every hour", () => {
-  const key = m => (L.statusOf(m, RULES) || {}).key;
-  // 9.4 shows "9 min" -> Quick; 9.5 shows "10 min" -> Moderate; 25 Moderate; 25.5 shows "26" -> Slow
-  assert.deepEqual([9.4, 9.5, 10, 25, 25.4, 25.5, 40].map(key),
-    ["quick", "moderate", "moderate", "moderate", "moderate", "slow", "slow"]);
-  assert.equal(L.statusOf(9, RULES).word, "Quick");
-  assert.equal(L.statusOf(null, RULES), null);
+test("status against the weekday's usual: 25% and at least 2 min away, on the minutes shown", () => {
+  const key = (m, base, kind) => (L.statusOf(m, base, kind) || {}).key;
+  // base 12: margin 3 -> under 9 Quicker, over 15 Slower; 8.6 shows "9 min" -> Usual
+  assert.deepEqual([8.4, 8.6, 12, 15, 15.4, 15.5].map(m => key(m, 12)),
+    ["quick", "usual", "usual", "usual", "usual", "slow"]);
+  // base 4 (a quick Sunday): the 2-min floor, so 3 or 6 min is still Usual and 7 is Slower
+  assert.deepEqual([1, 3, 6, 7].map(m => key(m, 4)), ["quick", "usual", "usual", "slow"]);
+  assert.equal(L.statusOf(20, 12).word, "Slower");
+  assert.deepEqual([3, 12].map(m => L.statusOf(m, 7, "gap").word), ["More often", "Less often"]);
+  assert.equal(L.statusOf(null, 12), null);
+  assert.equal(L.statusOf(12, null), null);  // no usual for that weekday yet
+});
+
+test("the weekday's usual = median of its hourly medians; weekday of a date", () => {
+  const g = { typical: { Fri: { "07": { ride: { median: 30 } }, "12": { ride: { median: 10 }, gap: { median: 5 } },
+    "20": { ride: { median: 14 } }, "23": { ride: { median: 4 } } } } };
+  assert.equal(L.dayBase(g, "Fri"), 12);  // 4, 10, 14, 30
+  assert.equal(L.dayBase(g, "Fri", "gap"), 5);
+  assert.equal(L.dayBase(g, "Sat"), null);
+  assert.equal(L.weekdayOf("2026-12-06"), "Sun");
+  assert.equal(L.weekdayOf("2026-12-07"), "Mon");
 });
 
 const slot = (median, days, gap) => ({ ride: { median, n: 10, days }, ...(gap ? { gap: { median: gap, n: 8, days } } : {}) });
@@ -108,9 +122,10 @@ test("strip at 18:20 on a Friday: live now, then the usual for 19, 20, 21", () =
   const b = L.stripBlocks(G, { hour: 18, day: "Fri", rules: RULES });
   assert.deepEqual(b.map(x => [x.label, x.hh, x.kind]),
     [["Now", "18", "live"], ["19:00", "19", "usual"], ["20:00", "20", "usual"], ["21:00", "21", "none"]]);
-  assert.deepEqual([b[0].ride, b[0].gap, b[0].status.key, b[0].basis], [22, 6, "moderate", "7 trips"]);
-  assert.deepEqual([b[1].ride, b[1].gap, b[1].status.key, b[1].basis, b[1].rough], [17, 7, "moderate", "4 days", false]);
-  assert.deepEqual([b[2].basis, b[2].rough, b[2].status.key], ["2 days · rough", true, "moderate"]);  // < 3 days
+  // Friday's usual: ride 12 min (hours 21, 17, 12, 5, 4), gap 7 (6, 7, 9)
+  assert.deepEqual([b[0].ride, b[0].gap, b[0].status.key, b[0].gapStatus.word, b[0].basis], [22, 6, "slow", "Usual", "7 trips"]);
+  assert.deepEqual([b[1].ride, b[1].gap, b[1].status.key, b[1].basis, b[1].rough], [17, 7, "slow", "4 days", false]);
+  assert.deepEqual([b[2].basis, b[2].rough, b[2].status.key, b[2].gapStatus.key], ["2 days · rough", true, "usual", "usual"]);
   assert.deepEqual([b[3].ride, b[3].basis], [null, "Not enough data yet"]);
 });
 
@@ -185,7 +200,7 @@ test("Now block shows the expected ride for a bus leaving now, with the last hou
   const g = { ...G, forecast: { "18": 21.6 } };
   const b = L.stripBlocks(g, { hour: 18, day: "Fri", rules: RULES });
   assert.deepEqual([b[0].kind, b[0].ride, b[0].gap, b[0].basis, b[0].status.key],
-    ["expected", 21.6, 6, "last hr 22 min", "moderate"]);
+    ["expected", 21.6, 6, "last hr 22 min", "slow"]);
   assert.deepEqual(b.slice(1).map(x => x.kind), ["usual", "usual", "none"]);  // later hours: still the usual
 });
 
@@ -201,32 +216,35 @@ test("Typical block for a chosen day and hour: same figures and rules as the str
   const t = L.typicalBlock(G, { day: "Fri", hour: "19", rules: RULES });
   const s = L.stripBlocks(G, { hour: 18, day: "Fri", rules: RULES })[1];  // the 19:00 block
   for (const k of ["kind", "ride", "gap", "basis", "rough", "lead"]) assert.deepEqual(t[k], s[k], k);
-  assert.equal(t.status.key, "moderate");
+  assert.equal(t.status.key, "slow");
+  assert.equal(t.gapStatus.key, "usual");
   assert.equal(t.label, "Typical Friday, 19:00–20:00");
   const none = L.typicalBlock(G, { day: "Sat", hour: "19", rules: RULES });
   assert.deepEqual([none.kind, none.ride, none.basis], ["none", null, "Not enough data yet"]);
 });
 
-test("whole week grid: one row per weekday, one cell per hour, rated like the strip", () => {
-  const rules = { quick_max: 10, slow_min: 25, min_days: 3 };
+test("whole week grid: one row per weekday, one cell per hour, each against its own weekday", () => {
+  const rules = { min_days: 3 };
   const g = { typical: {
-    Mon: { "07": { ride: { median: 27.4, days: 4 } }, "13": { ride: { median: 9.6, days: 2 } } },
+    Mon: { "07": { ride: { median: 27.4, days: 4 } }, "13": { ride: { median: 9.6, days: 2 } },
+      "20": { ride: { median: 12, days: 4 } } },
     Sat: { "18": { ride: { median: 12, days: 1 } } },
   } };
   const rows = L.weekGrid(g, rules);
   assert.deepEqual(rows.map(r => r.day), L.WEEKDAYS);
   assert.equal(rows[0].cells.length, L.HOURS.length);
-  const mon7 = rows[0].cells.find(c => c.hh === "07");
+  const mon7 = rows[0].cells.find(c => c.hh === "07");  // Monday's usual 12: 27 is Slower
   assert.equal(mon7.status.key, "slow"); assert.equal(mon7.rough, false);
-  assert.equal(mon7.text, "Monday, 07:00–08:00: 27 min (Slow), from 4 days");
+  assert.equal(mon7.text, "Monday, 07:00–08:00: 27 min (Slower), from 4 days");
   const mon13 = rows[0].cells.find(c => c.hh === "13");
-  assert.equal(mon13.status.key, "moderate");  // 9.6 shows as 10 min, so Moderate like the strip
+  assert.equal(mon13.status.key, "usual");  // 9.6 shows as 10 min: within 3 of 12
   assert.equal(mon13.rough, true);
   assert.match(mon13.text, /from 2 days · rough$/);
   const empty = rows[1].cells[0];
   assert.equal(empty.status, null);
   assert.equal(empty.text, "Tuesday, 05:00–06:00: not enough data yet");
-  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min (Moderate), from 1 day · rough");
+  // Saturday's only hour is its own usual, so the same 12 min that is Usual on Monday is Usual here too
+  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min (Usual), from 1 day · rough");
   assert.equal(L.weekGrid({}, rules).length, 7);  // no typical yet: empty rows, no crash
 });
 
