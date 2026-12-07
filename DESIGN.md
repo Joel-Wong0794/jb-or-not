@@ -240,10 +240,10 @@ Underline tabs: equal width, muted text; selected has ink text, 600 weight and a
 A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last day off, red for "data is N min old". Hidden when not needed.
 
 ### Hour bars (no chart library)
-- One row per hour, 44px tall (a touch target): `HH:00` (muted), a bar, the minutes (right-aligned). Grid 46px / 1fr / 52px. The key sentence repeats under the list, so every colour has its word nearby.
+- The picked day runs **across** the screen, one column per hour (05 → 01), like "popular times": the minutes sit on top of each bar (11px), the bar grows up from a 150px track, the hour is written underneath every 3 hours and for the picked hour (never two labels side by side). The whole day fits a 375px phone without scrolling. Columns are narrow (~15px) but 190px tall, so they stay tappable. "Hour you leave (24-h clock) →" under them, and the key sentence repeats below, so every colour has its word nearby.
 - Bar 12px tall, 3px radius, in the status colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
 - The picked hour has a 2px ink outline; tapping a row shows its full text underneath.
-- Buses per hour (More detail, Wait) uses the same rows in the neutral `usual` colour, scaled to that day.
+- Buses per hour (More detail, Wait) stays a list of rows (30px), in the neutral `usual` colour, scaled to that day.
 
 ### Heatmap and data calendar
 - Heatmap: 16px-tall cells, 2px radius, in the status colours, with a Quick / Moderate / Slow key; the selected cell has a 2px ink outline.

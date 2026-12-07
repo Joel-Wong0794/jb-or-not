@@ -275,20 +275,27 @@ function renderWeek(g) {
 
 // The picked day hour by hour (logic.dayHours): hour, a bar coloured like the grid (longer = more minutes, one scale
 // for the whole week of this bus), the minutes. The picked hour is outlined; tap a row to pick it.
+// hour labels under the columns: the picked hour, and every 3rd hour unless it would touch the picked one
+const labelled = hh => hh === state.hour || (Number(hh) % 3 === 0 &&
+  !(state.hour && Math.abs(L.HOURS.indexOf(hh) - L.HOURS.indexOf(state.hour)) === 1));
 function renderHours(page, g) {
   const kind = state.tab === "ride" ? "ride" : "gap", day = state.day, d = L.dayHours(g, day, kind, data.rules);
   const cap = h("p", { class: "note pickcap", "aria-live": "polite",
     text: (d.rows.find(r => r.hh === state.hour) || {}).text || "" });
-  const list = h("div", { class: "hours", role: "list" }, ...d.rows.map(r => h("button", {
+  // the whole day across the screen (like "popular times"): one column per hour, minutes on top, the hour
+  // underneath (every 3 hours and the picked one), so the current hour is in view without scrolling
+  const list = h("div", { class: "hours across", role: "list" }, ...d.rows.map(r => h("button", {
     type: "button", class: ["hr", r.hh === state.hour && "sel", r.rough && "rough"].filter(Boolean).join(" "),
     "data-hr": r.hh, title: r.text, "aria-label": r.text },
-    h("span", { class: "hh", text: `${r.hh}:00` }),
-    h("span", { class: "track" }, h("span", { class: `fill ${r.status ? r.status.key : ""}`, style: `width:${r.width}%` })),
-    h("span", { class: "v", text: L.minText(r.value) }))));
+    h("span", { class: "track" }, h("span", { class: "v", text: r.value === null ? "—" : String(Math.round(r.value)) }),
+      h("span", { class: `fill ${r.status ? r.status.key : ""}`, style: `height:calc((100% - 16px) * ${r.width / 100})` })),
+    h("span", { class: ["hh", labelled(r.hh) && "lab"].filter(Boolean).join(" "),
+      text: r.hh }))));
+  const axis = h("p", { class: "axis across", text: "Hour you leave (24-h clock) →" });
   $("#hours").replaceChildren(...[h("h3", { text: `${L.DAY_NAMES[day]}, hour by hour` }),
     h("p", { class: "note", text: kind === "gap" ? `Minutes between buses at the ${page.berth} berth`
       : "Minutes across the Causeway" }),
-    ...(d.any ? [list, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })]),
+    ...(d.any ? [list, axis, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })]),
     kind === "ride" && g.best_text[day] ? h("p", { class: "fastslow", text: g.best_text[day] }) : null].filter(Boolean));
 }
 
