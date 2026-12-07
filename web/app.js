@@ -7,7 +7,7 @@ const DATA_URL = "data.json";
 const SCHEMA = 1;  // dashboard.SCHEMA_VERSION this page understands
 const CAMERA_API = "https://api.data.gov.sg/v1/transport/traffic-images";
 const DEFAULT_DIR = "sg-jb";  // as V1: the day starts by going to JB
-const TITLES = { ride: "Ride across Causeway, by hour you leave", heat: "Last 14 days by hour" };
+const TITLES = { heat: "Last 14 days by hour" };
 
 const $ = sel => document.querySelector(sel);
 const store = {  // per-viewer conveniences only; private mode or blocked storage just means no memory
@@ -109,8 +109,8 @@ function render() {
   renderCamRating();
   renderWeek(g);
   renderPlanControls(page);
-  renderTypical(page, g);
-  renderPanel(page, g);
+  renderHours(page, g);
+  renderMore(page, g);
 }
 
 function pressed(container, attr, value) {
@@ -187,15 +187,12 @@ function renderCams() {
 }
 
 function renderPlanControls(page) {
-  const days = $("#days"), sel = $("#hour");
+  const days = $("#days");
   if (!days.children.length) {
     L.WEEKDAYS.forEach(w => days.append(h("button", { type: "button", "data-day": w, "aria-label": L.DAY_NAMES[w] }, w)));
-    L.HOURS.forEach(hh => sel.append(h("option", { value: hh, text: L.hourLabel(hh) })));
   }
   pressed(days, "day", state.day);
-  sel.value = state.hour;
   pressed($("#tabs"), "tab", state.tab);
-  $("#tabs").querySelector('[data-tab="wait"]').textContent = `Waiting at the ${page.berth} berth`;
   renderCoverage(page);
 }
 
@@ -214,59 +211,9 @@ function renderCoverage(page) {
     }));
 }
 
-// Typical <day>, <hour>: from the past 4 weeks of that weekday
-function renderTypical(page, g) {
-  $("#typical").replaceChildren(blockEl(L.typicalBlock(g, { day: state.day, hour: state.hour, rules: data.rules }),
-    { src: false }));
-}
-
-function renderPanel(page, g) {
-  const box = $("#panel"), day = state.day, byHour = g.typical[day];
-  const kids = [];
-  if (state.tab === "ride") {
-    kids.push(h("h3", { text: TITLES.ride }), h("p", { class: "note", text: L.datesNote(page.dates[day], day) }));
-    const med = L.series(byHour, "ride", "median");
-    if (med.some(v => v !== null)) {
-      const isToday = day === nowParts().day && day === data.weekday;
-      kids.push(chartBox(el => lineChart(el, { byHour, kind: "ride", base: L.dayBase(g, day, "ride"), best: g.best[day], worst: g.worst[day],
-        dots: isToday ? g.today : [], ytitle: "minutes across Causeway", count: "trips",
-        headline: m => `Median ride time across Causeway: ${Math.round(m)} min` }), `Median ride by hour, ${L.DAY_NAMES[day]}`));
-      kids.push(legend(day, g, isToday && g.today.length));
-      if (g.best_text[day]) kids.push(h("p", { class: "fastslow", text: g.best_text[day] }));
-    } else kids.push(h("p", { class: "note", text: "Not enough trips yet." }));
-    kids.push(heatmapDetails(page, g));
-  } else {
-    kids.push(h("h3", { text: `Waiting at the ${page.berth} berth` }));
-    if (!g.gap_shown) kids.push(h("p", { class: "note", text: "Not enough data yet." }));
-    else if (L.series(byHour, "gap", "median").some(v => v !== null))
-      kids.push(chartBox(el => lineChart(el, { byHour, kind: "gap", base: L.dayBase(g, day, "gap"), best: [], worst: [], dots: [],
-        ytitle: "minutes between buses", count: "gaps between buses", height: 240,
-        headline: m => `A bus every ${Math.round(m)} min` }), `Minutes between buses by hour, ${L.DAY_NAMES[day]}`));
-    else kids.push(h("p", { class: "note", text: `Not enough ${day} data yet.` }));
-    const deps = g.departures[day];
-    if (deps) {
-      const det = h("details", {}, h("summary", { text: "More detail" }),
-        h("p", { class: "note", text: "Buses seen leaving per hour (at least)." }));
-      let drawn = false;
-      det.addEventListener("toggle", () => {  // draw when opened: a closed fold has no width
-        if (det.open && !drawn) { drawn = true; det.append(chartBox(el => barChart(el, deps), "Buses seen leaving per hour")); }
-      });
-      kids.push(det);
-    }
-  }
-  box.replaceChildren(...kids);
-}
-
-function legend(day, g, hasDots) {
-  const item = (cls, text) => h("span", {}, h("i", { class: `sw ${cls}` }), text);
-  return h("div", { class: "legend" }, item("line", `Typical ${day}`),
-    g.best[day] ? item("best", "Best times") : null, g.worst[day] ? item("worst", "Worst times") : null,
-    hasDots ? item("dots", "Today") : null);
-}
-
 // ---------- heatmap (plain HTML grid) ----------
 
-function heatmapDetails(page, g) {
+function heatmapParts(page, g) {
   const hm = g.heatmap, ph = new Set(data.ph_dates);
   const cap = h("p", { class: "note", "aria-live": "polite", text: "Tap a square for its figure." });
   const grid = h("div", { class: "heat", role: "grid", "aria-label": TITLES.heat });
@@ -288,32 +235,32 @@ function heatmapDetails(page, g) {
     c.classList.add("sel");
     cap.textContent = c.dataset.t;
   });
-  return h("details", {}, h("summary", { text: "More detail" }), h("h3", { text: TITLES.heat }),
+  return [h("h3", { text: TITLES.heat }),
     h("p", { class: "note", text: "Ride across the Causeway, by day and hour · ★ public holiday" }),
-    hm.days.length ? [grid, heatKey(), cap] : h("p", { class: "note", text: "No trips measured yet." }));
+    ...(hm.days.length ? [grid, heatKey(), cap] : [h("p", { class: "note", text: "No trips measured yet." })])];
 }
 
-// key under a heatmap: each colour against that weekday's usual (the word beside the colour)
+// key under a grid, as a sentence: "Buses come… [More often] [Usual] [Less often] …than on a usual hour of that
+// weekday" (the word always beside the colour)
 function heatKey(kind = "ride") {
   const words = kind === "gap" ? ["More often", "Usual", "Less often"] : ["Quicker", "Usual", "Slower"];
-  return h("div", { class: "heatkey" }, ...["quick", "usual", "slow"]
-    .map((k, i) => h("span", {}, h("i", { class: k }), words[i])), h("span", { text: "than usual for that weekday" }));
+  return h("div", { class: "heatkey" }, h("span", { text: kind === "gap" ? "Buses come…" : "The ride is…" }),
+    ...["quick", "usual", "slow"].map((k, i) => h("span", {}, h("i", { class: k }), words[i])),
+    h("span", { class: "then", text: "…than on a usual hour of that weekday" }));
 }
 
-// The whole week: the usual figure for every weekday and hour (past 4 weeks), for the tab picked below it
-// (Waiting at the berth = the gap between buses, Ride across = the ride). Tap a square to pick that day and hour
-// in Plan your day; the picked one is outlined and its figure written underneath.
+// The whole week: the usual figure for every weekday and hour (past 4 weeks), for the choice above it
+// (Wait for a bus = the gap between buses, Ride across = the ride). Tap a square to pick that day and hour:
+// the list below shows that day with the hour outlined.
 function renderWeek(g) {
   const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "ride across";
   const today = nowParts().day, rows = L.weekGrid(g, data.rules, kind);
   const grid = h("div", { class: "heat week", role: "grid", "aria-label": `Usual ${what} by weekday and hour` });
   grid.append(h("span", {}), ...L.HOURS.map((hh, i) => h("span", { class: "hh", text: i % 3 === 0 ? hh : "" })));
-  let picked = "";
   rows.forEach(r => {
     grid.append(h("span", { class: `rl${r.day === today ? " today" : ""}`, text: r.day }));
     r.cells.forEach(c => {
       const sel = r.day === state.day && c.hh === state.hour;
-      if (sel) picked = c.text;
       grid.append(h("span", { class: ["c", c.status && c.status.key, c.rough && "rough", sel && "sel"]
         .filter(Boolean).join(" "), title: c.text, "data-wd": r.day, "data-wh": c.hh }));
     });
@@ -324,9 +271,39 @@ function renderWeek(g) {
   });
   const any = rows.some(r => r.cells.some(c => c.value !== null));
   $("#week").replaceChildren(h("h3", { text: "The whole week" }),
-    h("p", { class: "note", text: `Usual ${what}, past 4 weeks · tap a square to pick it` }),
-    ...(any ? [grid, heatKey(kind), h("p", { class: "note pickcap", "aria-live": "polite", text: picked })]
+    h("p", { class: "note", text: `Usual ${what}: a typical week, past 4 weeks · tap a square` }),
+    ...(any ? [grid, h("p", { class: "axis", text: "Hour you leave (24-h clock) →" }), heatKey(kind)]
       : [h("p", { class: "note", text: "Not enough data yet." })]));
+}
+
+// The picked day hour by hour (logic.dayHours): hour, a bar coloured like the grid (longer = more minutes, one scale
+// for the whole week of this bus), the minutes. The picked hour is outlined; tap a row to pick it.
+function renderHours(page, g) {
+  const kind = state.tab === "ride" ? "ride" : "gap", day = state.day, d = L.dayHours(g, day, kind, data.rules);
+  const cap = h("p", { class: "note pickcap", "aria-live": "polite",
+    text: (d.rows.find(r => r.hh === state.hour) || {}).text || "" });
+  const list = h("div", { class: "hours", role: "list" }, ...d.rows.map(r => h("button", {
+    type: "button", class: ["hr", r.hh === state.hour && "sel", r.rough && "rough"].filter(Boolean).join(" "),
+    "data-hr": r.hh, title: r.text, "aria-label": r.text },
+    h("span", { class: "hh", text: `${r.hh}:00` }),
+    h("span", { class: "track" }, h("span", { class: `fill ${r.status ? r.status.key : ""}`, style: `width:${r.width}%` })),
+    h("span", { class: "v", text: L.minText(r.value) }))));
+  $("#hours").replaceChildren(...[h("h3", { text: `${L.DAY_NAMES[day]}, hour by hour` }),
+    h("p", { class: "note", text: kind === "gap" ? `Minutes between buses at the ${page.berth} berth`
+      : "Minutes across the Causeway" }),
+    ...(d.any ? [list, cap] : [h("p", { class: "note", text: "Not enough data yet." })]),
+    kind === "ride" && g.best_text[day] ? h("p", { class: "fastslow", text: g.best_text[day] }) : null].filter(Boolean));
+}
+
+// More detail (folded): buses seen leaving per hour on Wait, the last 14 days on Ride. Filled when open (a closed
+// fold has no width for the chart); the fold itself stays put between renders, so it stays open.
+function renderMore(page, g) {
+  const box = $("#more .morebody");
+  if (!$("#more").open) { box.replaceChildren(); return; }
+  if (state.tab === "ride") { box.replaceChildren(...heatmapParts(page, g)); return; }
+  const deps = g.departures[state.day];
+  box.replaceChildren(h("p", { class: "note", text: `Buses seen leaving per hour, ${L.DAY_NAMES[state.day]} (at least)` }),
+    deps ? chartBox(el => barChart(el, deps), "Buses seen leaving per hour") : h("p", { class: "note", text: "No departures seen yet." }));
 }
 
 // ---------- charts (uPlot) ----------
@@ -361,85 +338,6 @@ function rectAt(u, x0, x1, fill) {
   const ctx = u.ctx, l = u.valToPos(x0, "x", true), r = u.valToPos(x1, "x", true);
   ctx.fillStyle = fill;
   ctx.fillRect(l, u.bbox.top, r - l, u.bbox.height);
-}
-
-function lineChart(el, o) {
-  const med = L.series(o.byHour, o.kind, "median"), p25 = L.series(o.byHour, o.kind, "p25"),
-    p75 = L.series(o.byHour, o.kind, "p75"), n = L.series(o.byHour, o.kind, "n"),
-    days = L.series(o.byHour, o.kind, "days"), est = L.series(o.byHour, o.kind, "est");
-  const accent = css("--accent"), band = css("--band"), ink = css("--ink"), surface = css("--surface");
-  const dpr = uPlot.pxRatio, page = data.directions[state.dir];
-  const xtitle = `time the bus left the ${page.berth} checkpoint`;
-  const tip = h("div", { class: "tip", hidden: true, "aria-hidden": "true" });
-  const dotsX = o.dots.map(d => L.hourX(d.left.slice(0, 2)) + +d.left.slice(3) / 60);
-  const opts = baseOpts(el, o.height || 280, o.ytitle, xtitle);
-  // each hour's dot is coloured against this weekday's usual (drawn in the draw hook below, with a ring in the
-  // background colour so a green dot still shows on a green best-times band)
-  const banded = o.base !== null && o.base !== undefined;
-  opts.series = [{}, { stroke: accent, width: 2,
-    points: { show: !banded, size: 7, fill: accent, stroke: accent } },
-    { stroke: "transparent", width: 0, points: { show: false } }, { stroke: "transparent", width: 0, points: { show: false } }];
-  opts.bands = [{ series: [2, 3], fill: band }];
-  opts.hooks = {
-    // behind the lines: best (green) and worst (red) hours, then the selected hour (grey)
-    drawClear: [u => {
-      for (const [list, colour] of [[o.best, css("--best")], [o.worst, css("--worst")]])
-        for (const slot of list || []) { const x = L.hourX(slot.slice(0, 2)); rectAt(u, x, x + 1, colour); }
-      const hx = L.hourX(state.hour);
-      rectAt(u, hx, hx + 1, css("--hourband"));
-    }],
-    // on top: each hour's median printed above its point, today's rides as dots, and a dotted "now" line
-    draw: [u => {
-      const ctx = u.ctx;
-      ctx.save();
-      if (banded) {
-        ctx.lineWidth = 2 * dpr; ctx.strokeStyle = surface;
-        med.forEach((m, i) => {
-          const st = L.statusOf(m, o.base, o.kind);
-          if (!st) return;
-          ctx.fillStyle = css(`--${st.key}`);
-          ctx.beginPath();
-          ctx.arc(u.valToPos(X[i], "x", true), u.valToPos(m, "y", true), 4.5 * dpr, 0, 2 * Math.PI);
-          ctx.fill(); ctx.stroke();
-        });
-      }
-      ctx.font = `${11 * dpr}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = ink;
-      med.forEach((m, i) => { if (m !== null) ctx.fillText(String(Math.round(m)),
-        u.valToPos(X[i], "x", true), u.valToPos(m, "y", true) - 8 * dpr); });
-      ctx.fillStyle = css("--dots"); ctx.strokeStyle = surface; ctx.lineWidth = 2 * dpr;
-      o.dots.forEach((d, i) => { ctx.beginPath();
-        ctx.arc(u.valToPos(dotsX[i], "x", true), u.valToPos(d.ride, "y", true), 4.5 * dpr, 0, 2 * Math.PI);
-        ctx.fill(); ctx.stroke(); });
-      const now = L.sgtParts();
-      if (state.day === now.day && now.x >= 4.5 && now.x <= 25.5) {
-        const x = u.valToPos(now.x, "x", true);
-        ctx.strokeStyle = css("--nowline"); ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([3 * dpr, 3 * dpr]);
-        ctx.beginPath(); ctx.moveTo(x, u.bbox.top); ctx.lineTo(x, u.bbox.top + u.bbox.height); ctx.stroke();
-        // label on the right of the line, or on its left near the end of the day (so it isn't cut off)
-        const right = x < u.bbox.left + u.bbox.width * 0.8;
-        ctx.setLineDash([]); ctx.fillStyle = css("--nowline"); ctx.textAlign = right ? "left" : "right";
-        ctx.fillText(`now ${now.label}`, x + (right ? 4 : -4) * dpr, u.bbox.top + 12 * dpr);
-      }
-      ctx.restore();
-    }],
-    // tap or hover: that hour's details, worded as V1
-    setCursor: [u => {
-      const i = u.cursor.idx;
-      if (i === null || i === undefined || med[i] === null) { tip.hidden = true; return; }
-      const hh = L.HOURS[i], today = o.dots.filter(d => d.left.slice(0, 2) === hh);
-      const lines = [[`${state.day} ${L.slotLabel(hh)}`, true], [o.headline(med[i])],
-        [`From ${n[i]} ${o.count}${est[i] ? `, ${est[i]} estimated` : ""}${days[i] ? ` · ${days[i]} day${days[i] === 1 ? "" : "s"}` : ""}`],
-        [`Usually ${Math.round(p25[i])}–${Math.round(p75[i])} min`]];
-      if (today.length) lines.push([`Today: ${today.map(d => `${Math.round(d.ride)}`).join(", ")} min`]);
-      tip.replaceChildren(...lines.map(([t, bold]) => h("div", {}, bold ? h("b", { text: t }) : t)));
-      tip.hidden = false;
-      const left = u.cursor.left + u.over.offsetLeft;
-      tip.style.left = `${Math.max(0, Math.min(left + 12, el.clientWidth - tip.offsetWidth))}px`;
-    }],
-  };
-  const u = new uPlot(opts, [X, med, p75, p25], el);
-  el.append(tip);
-  track(u, el);
 }
 
 function barChart(el, deps) {
@@ -627,13 +525,16 @@ document.addEventListener("click", e => {
   else if (b.dataset.grp) setState({ grp: b.dataset.grp }, true);
   else if (b.dataset.day) setState({ day: b.dataset.day });
   else if (b.dataset.tab) setState({ tab: b.dataset.tab });
-  else if (b.dataset.strip) {  // an hour in the strip: show it in Plan your day (today, that hour, the ride chart)
-    setState({ day: nowParts().day, hour: b.dataset.strip, tab: "ride" });
+  else if (b.dataset.hr) setState({ hour: b.dataset.hr });
+  else if (b.dataset.strip) {  // an hour in the strip: show it in Plan your day (today, that hour outlined)
+    setState({ day: nowParts().day, hour: b.dataset.strip });
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    $("#typical").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    $("#hours").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 });
-$("#hour").addEventListener("change", e => setState({ hour: e.target.value }));
+$("#more").addEventListener("toggle", () => {
+  if (data && dirKeys().length) { const page = data.directions[state.dir]; renderMore(page, page.groups[state.grp]); }
+});
 // a share link opened in a tab that already shows the page: apply it (replaceState in setState doesn't fire this)
 window.addEventListener("hashchange", () => {
   if (!data) return;
