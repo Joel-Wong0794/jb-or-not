@@ -248,6 +248,22 @@ test("whole week grid: one row per weekday, one cell per hour, each against its 
   assert.equal(L.weekGrid({}, rules).length, 7);  // no typical yet: empty rows, no crash
 });
 
+test("hours list for one day: minutes, bar width on the bus's week scale, status", () => {
+  const rules = { min_days: 3 };
+  const g = { gap_shown: true, typical: {
+    Fri: { "07": { gap: { median: 4, days: 4 } }, "12": { gap: { median: 8, days: 4 } }, "22": { gap: { median: 15, days: 2 } } },
+    Sat: { "09": { gap: { median: 20, days: 4 } } } } };
+  const d = L.dayHours(g, "Fri", "gap", rules);
+  assert.equal(d.rows.length, L.HOURS.length); assert.equal(d.any, true);
+  const r = hh => d.rows.find(x => x.hh === hh);
+  assert.deepEqual([r("07").value, r("07").width, r("07").status.key], [4, 20, "quick"]);  // 4 of Sat's 20
+  assert.deepEqual([r("22").width, r("22").rough], [75, true]);
+  assert.deepEqual([r("05").value, r("05").width, r("05").status], [null, 0, null]);  // missing hour: no bar
+  assert.equal(r("07").text, "Friday, 07:00–08:00: a bus every 4 min (More often), from 4 days");
+  assert.equal(L.dayHours({ ...g, gap_shown: false }, "Fri", "gap", rules).any, false);  // e.g. 950 JB -> SG
+  assert.equal(L.dayHours({}, "Mon", "ride", rules).any, false);
+});
+
 test("whole week grid for the Waiting tab: the gap between buses, only where it is shown", () => {
   const rules = { min_days: 3 };
   const g = { gap_shown: true, typical: { Fri: { "07": { ride: { median: 30, days: 4 }, gap: { median: 4, days: 4 } },
