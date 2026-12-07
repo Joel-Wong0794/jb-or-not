@@ -253,7 +253,7 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 Native `<details>`: muted 14px summary, at least 32px tall. Used for How to read this, More detail and the data calendar. The detail inside is drawn when the fold opens.
 
 ### Camera images and viewer
-16:9 images, 10px radius, caption underneath in muted 13px. The Causeway picture carries the camera reading for the picked direction as a label (top-left, white 14px / 650 on 72% black, 4px left stripe in the level colour, word always shown). The usual traffic week sits in a fold under the cameras, closed by default and remembered. Tap opens a full-screen dialog with +, −, Reset and ✕ buttons (dark #222, 44px), pinch, wheel and drag to pan.
+16:9 images, 10px radius, caption underneath in muted 13px. The Causeway picture carries the camera reading for the picked direction as a label (top-left, white 14px / 650 on 72% black, 4px left stripe in the level colour, word and rating time always shown, e.g. "To Woodlands: Jammed · 22:26"). The usual traffic week sits in a fold under the cameras, closed by default and remembered. Tap opens a full-screen dialog with +, −, Reset and ✕ buttons (dark #222, 44px), pinch, wheel and drag to pan.
 
 ## Do's and Don'ts
 

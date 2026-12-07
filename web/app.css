@@ -157,7 +157,7 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-left: 6px; }
 
 /* cameras + viewer (as V1) */
-.camfold[hidden] { display: none; }
+.camfold[hidden], .camlabel[hidden] { display: none; }
 .camfold { margin-top: 8px; }
 .camlabel { position: absolute; top: 8px; left: 8px; padding: 4px 10px 4px 8px; border-radius: 6px; font-size: 14px;
   font-weight: 650; color: #fff; background: rgba(0, 0, 0, .72); border-left: 4px solid var(--line);

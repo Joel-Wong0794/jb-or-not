@@ -344,10 +344,13 @@ function renderCamRating() {
   const fig = $('#cams .cam[data-cam="2701"]');
   if (fig) {
     const r = L.cameraRows(cam && cam.latest, Date.now()).find(x => x.name === side.name);
-    const old = fig.querySelector(".camlabel");
-    if (old) old.remove();
-    if (r) fig.append(h("span", { class: `camlabel ${r.cls}`, role: "status",
-      title: `Rated from the picture at ${cam.latest.taken_at.slice(11, 16)}`, text: `${r.name}: ${r.label}` }));
+    let lab = fig.querySelector(".camlabel");  // one label, updated in place
+    if (!lab) fig.append(lab = h("span", {}));
+    lab.hidden = !r;
+    if (r) {
+      lab.className = `camlabel ${r.cls}`;
+      lab.textContent = `${r.name}: ${r.label} · ${cam.latest.taken_at.slice(11, 16)}`;
+    }
   }
   const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
   fold.hidden = !week.length;
