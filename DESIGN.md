@@ -126,7 +126,7 @@ The look is calm and flat: a warm near-black surface, slightly lighter tiles, on
 
 **Key Characteristics:**
 - Dark by default, light kept as an option (theme button, remembered).
-- Glance first, depth below: hour strip → cameras → planner → charts → folded detail.
+- Glance first, depth below: cameras → hour strip → planner → folded detail.
 - Colour encodes the ride band (Quick / Moderate / Slow) and is never the only cue.
 - Flat tonal layers (surface → tile), no shadows.
 - Phone-first: 375 px wide, 44 px touch targets, no sideways scroll.
@@ -189,7 +189,7 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 
 A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first.
 
-- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction, bus) → warning lines → hour strip → How to read this → live cameras → Plan your day (days, hour, data calendar, Typical block, tabs, charts) → footer.
+- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction, bus) → warning lines → live cameras (+ usual traffic fold) → hour strip → How to read this → Plan your day (Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer.
 - **Sticky bar:** direction and bus toggles stay at the top while scrolling.
 - **Hour strip:** 4 equal columns (`repeat(4, minmax(0, 1fr))`, 6px gap), about 81px each at 375px. Now + the next 3 hours.
 - **Day buttons:** 7 equal columns, 4px gap.
@@ -240,10 +240,10 @@ Underline tabs: equal width, muted text; selected has ink text, 600 weight and a
 A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last day off, red for "data is N min old". Hidden when not needed.
 
 ### Hour bars (no chart library)
-- One row per hour, 44px tall (a touch target): `HH:00` (muted), a bar, the minutes (right-aligned). Grid 46px / 1fr / 52px. The key sentence repeats under the list, so every colour has its word nearby.
+- The picked day runs **across** the screen, one column per hour (05 → 01), like "popular times": the minutes sit on top of each bar (11px), the bar grows up from a 150px track, the hour is written underneath every 3 hours and for the picked hour (never two labels side by side). The whole day fits a 375px phone without scrolling. Columns are narrow (~15px) but 190px tall, so they stay tappable. "Hour you leave (24-h clock) →" under them, and the key sentence repeats below, so every colour has its word nearby.
 - Bar 12px tall, 3px radius, in the status colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
 - The picked hour has a 2px ink outline; tapping a row shows its full text underneath.
-- Buses per hour (More detail, Wait) uses the same rows in the neutral `usual` colour, scaled to that day.
+- Buses per hour (More detail, Wait) stays a list of rows (30px), in the neutral `usual` colour, scaled to that day.
 
 ### Heatmap and data calendar
 - Heatmap: 16px-tall cells, 2px radius, in the status colours, with a Quick / Moderate / Slow key; the selected cell has a 2px ink outline.
@@ -253,7 +253,7 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 Native `<details>`: muted 14px summary, at least 32px tall. Used for How to read this, More detail and the data calendar. The detail inside is drawn when the fold opens.
 
 ### Camera images and viewer
-16:9 images, 10px radius, caption underneath in muted 13px; tap opens a full-screen dialog with +, −, Reset and ✕ buttons (dark #222, 44px), pinch, wheel and drag to pan.
+16:9 images, 10px radius, caption underneath in muted 13px. The Causeway picture carries the camera reading for the picked direction as a label (top-left, white 14px / 650 on 72% black, 4px left stripe in the level colour, word and rating time always shown, e.g. "To Woodlands: Jammed · 22:26"). The usual traffic week sits in a fold under the cameras, closed by default and remembered. Tap opens a full-screen dialog with +, −, Reset and ✕ buttons (dark #222, 44px), pinch, wheel and drag to pan.
 
 ## Do's and Don'ts
 

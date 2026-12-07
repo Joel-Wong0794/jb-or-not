@@ -275,20 +275,27 @@ function renderWeek(g) {
 
 // The picked day hour by hour (logic.dayHours): hour, a bar coloured like the grid (longer = more minutes, one scale
 // for the whole week of this bus), the minutes. The picked hour is outlined; tap a row to pick it.
+// hour labels under the columns: the picked hour, and every 3rd hour unless it would touch the picked one
+const labelled = hh => hh === state.hour || (Number(hh) % 3 === 0 &&
+  !(state.hour && Math.abs(L.HOURS.indexOf(hh) - L.HOURS.indexOf(state.hour)) === 1));
 function renderHours(page, g) {
   const kind = state.tab === "ride" ? "ride" : "gap", day = state.day, d = L.dayHours(g, day, kind, data.rules);
   const cap = h("p", { class: "note pickcap", "aria-live": "polite",
     text: (d.rows.find(r => r.hh === state.hour) || {}).text || "" });
-  const list = h("div", { class: "hours", role: "list" }, ...d.rows.map(r => h("button", {
+  // the whole day across the screen (like "popular times"): one column per hour, minutes on top, the hour
+  // underneath (every 3 hours and the picked one), so the current hour is in view without scrolling
+  const list = h("div", { class: "hours across", role: "list" }, ...d.rows.map(r => h("button", {
     type: "button", class: ["hr", r.hh === state.hour && "sel", r.rough && "rough"].filter(Boolean).join(" "),
     "data-hr": r.hh, title: r.text, "aria-label": r.text },
-    h("span", { class: "hh", text: `${r.hh}:00` }),
-    h("span", { class: "track" }, h("span", { class: `fill ${r.status ? r.status.key : ""}`, style: `width:${r.width}%` })),
-    h("span", { class: "v", text: L.minText(r.value) }))));
+    h("span", { class: "track" }, h("span", { class: "v", text: r.value === null ? "—" : String(Math.round(r.value)) }),
+      h("span", { class: `fill ${r.status ? r.status.key : ""}`, style: `height:calc((100% - 16px) * ${r.width / 100})` })),
+    h("span", { class: ["hh", labelled(r.hh) && "lab"].filter(Boolean).join(" "),
+      text: r.hh }))));
+  const axis = h("p", { class: "axis across", text: "Hour you leave (24-h clock) →" });
   $("#hours").replaceChildren(...[h("h3", { text: `${L.DAY_NAMES[day]}, hour by hour` }),
     h("p", { class: "note", text: kind === "gap" ? `Minutes between buses at the ${page.berth} berth`
       : "Minutes across the Causeway" }),
-    ...(d.any ? [list, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })]),
+    ...(d.any ? [list, axis, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })]),
     kind === "ride" && g.best_text[day] ? h("p", { class: "fastslow", text: g.best_text[day] }) : null].filter(Boolean));
 }
 
@@ -336,20 +343,31 @@ async function loadCams() {
 // only (going to JB = to Johor, returning = to Woodlands): the latest reading, then the usual week (logic.cameraWeek)
 const camSlot = () => Math.floor(L.sgtClock(Date.now()).min / 10);
 let renderedCamSlot = -1;
+// The latest reading sits on the Causeway picture (camera 2701) as a label; hidden when over 45 min old.
+// The usual week lives in a fold under the cameras, closed by default; open/closed is remembered on the device.
 function renderCamRating() {
-  const cam = data.camera, box = $("#camrate"), side = L.CAM_SIDE[state.dir] || L.CAM_SIDE["sg-jb"];
+  const cam = data.camera, side = L.CAM_SIDE[state.dir] || L.CAM_SIDE["sg-jb"];
   renderedCamSlot = camSlot();
-  const tile = L.cameraRows(cam && cam.latest, Date.now()).filter(r => r.name === side.name);
-  const week = camWeek(cam && cam.week, side);
-  box.hidden = !tile.length && !week.length;
-  if (box.hidden) return;
-  box.replaceChildren(
-    tile.length ? h("p", { class: "camwhen", text: `Traffic on the Causeway, camera at ${cam.latest.taken_at.slice(11, 16)}` }) : null,
-    tile.length ? h("div", { class: "camrows one" }, ...tile.map(r => h("div", { class: `blk ${r.cls} camr`, role: "group",
-      "aria-label": `${r.name}: ${r.label}` }, h("span", { class: "t", text: r.name }),
-      h("span", { class: "st", text: r.label })))) : null,
-    ...week,
-    h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." }));
+  const fig = $('#cams .cam[data-cam="2701"]');
+  if (fig) {
+    const r = L.cameraRows(cam && cam.latest, Date.now()).find(x => x.name === side.name);
+    let lab = fig.querySelector(".camlabel");  // one label, updated in place
+    if (!lab) fig.append(lab = h("span", {}));
+    lab.hidden = !r;
+    if (r) {
+      lab.className = `camlabel ${r.cls}`;
+      lab.textContent = `${r.name}: ${r.label} · ${cam.latest.taken_at.slice(11, 16)}`;
+    }
+  }
+  const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
+  fold.hidden = !week.length;
+  if (!fold.dataset.ready) {  // first render: restore the fold, then remember each open / close
+    fold.dataset.ready = "1";
+    fold.open = store.get("camweek") === "1";
+    fold.addEventListener("toggle", () => store.set("camweek", fold.open ? "1" : ""));
+  }
+  $("#camrate").replaceChildren(...week,
+    ...(week.length ? [h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." })] : []));
 }
 // the usual week for one side: rows Mon-Sun, a cell per 10 min from 00:00, coloured by the usual level (past 2
 // weeks, holidays out); the current slot is outlined. Tap a row for that time and level.

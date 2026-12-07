@@ -70,8 +70,6 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .blk .big { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .blk .big small { font-size: 13px; font-weight: 500; margin-left: 2px; }
 .blk .st { font-size: 13px; font-weight: 650; }
-.blk.camr.quick .st { color: var(--quick); } .blk.camr.moderate .st { color: var(--moderate); }
-.blk.camr.slow .st { color: var(--slow); } /* camera tile: Clear / Moderate green, Busy amber, Jammed red */
 .blk .st.quick { color: var(--quick); } .blk .st.usual { color: var(--usual); } .blk .st.slow { color: var(--slow); }
 .blk .ev, .blk .ba { font-size: 12px; color: var(--ink2); line-height: 1.35; }
 .blk .lbl { font-size: 11px; color: var(--ink2); margin-top: 4px; }
@@ -114,6 +112,18 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .hours .hr.sel, .hours.deps .hr { cursor: default; }
 .hours.deps .hr { min-height: 30px; }
 .hours .hr.sel { outline: 2px solid var(--ink); outline-offset: -2px; background: var(--tile); }
+/* the day's hours across: one column per hour, value on top, bar growing up, hour label below */
+.hours.across { flex-direction: row; align-items: stretch; gap: 1px; }
+.hours.across .hr { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  min-height: 0; padding: 4px 0; border-radius: 4px; }
+.hours.across .hr .v { font-size: 11px; text-align: center; color: var(--ink); }
+.hours.across .track { height: 150px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
+  padding: 0 1px; }
+.hours.across .fill { width: 100%; flex: none; }
+.hours.across .hh { font-size: 11px; text-align: center; color: transparent; }
+.hours.across .hh.lab { color: var(--ink2); }
+.hours.across .hr.sel .hh { color: var(--ink); font-weight: 650; }
+.axis.across { margin: 2px 0 0; }
 .axis { font-size: 12px; color: var(--ink2); margin: 4px 0 0 38px; }
 .heatkey .then { flex-basis: 100%; }
 .more { margin-top: 8px; }
@@ -159,11 +169,14 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-left: 6px; }
 
 /* cameras + viewer (as V1) */
-.camrate[hidden] { display: none; }
+.camfold[hidden], .camlabel[hidden] { display: none; }
+.camfold { margin-top: 8px; }
+.camlabel { position: absolute; top: 8px; left: 8px; padding: 4px 10px 4px 8px; border-radius: 6px; font-size: 14px;
+  font-weight: 650; color: #fff; background: rgba(0, 0, 0, .72); border-left: 4px solid var(--line);
+  pointer-events: none; }
+.camlabel.quick { border-left-color: var(--quick); } .camlabel.moderate { border-left-color: var(--moderate); }
+.camlabel.slow { border-left-color: var(--slow); }
 .camwhen { font-size: 13px; color: var(--ink2); margin: 4px 0 6px; }
-.camrows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.blk.camr .st { font-size: 22px; font-weight: 700; margin-top: 2px; }
-.camrows.one { grid-template-columns: 1fr; }
 .camkey i.c { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px;
   border-radius: 3px; }
 .camkey i.c.lv0 { background: color-mix(in srgb, var(--quick) 35%, var(--tile)); }
@@ -173,7 +186,7 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .camtip { font-size: 13px; margin: 6px 0 2px; min-height: 1.3em; }
 .camkey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink2); margin: 4px 0 0; }
 .cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 8px 0 0; }
-.cam { margin: 0; }
+.cam { margin: 0; position: relative; }
 .cam img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: var(--tile);
   display: block; }
 .cam figcaption { font-size: 13px; color: var(--ink2); margin-top: 4px; }
