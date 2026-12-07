@@ -336,20 +336,28 @@ async function loadCams() {
 // only (going to JB = to Johor, returning = to Woodlands): the latest reading, then the usual week (logic.cameraWeek)
 const camSlot = () => Math.floor(L.sgtClock(Date.now()).min / 10);
 let renderedCamSlot = -1;
+// The latest reading sits on the Causeway picture (camera 2701) as a label; hidden when over 45 min old.
+// The usual week lives in a fold under the cameras, closed by default; open/closed is remembered on the device.
 function renderCamRating() {
-  const cam = data.camera, box = $("#camrate"), side = L.CAM_SIDE[state.dir] || L.CAM_SIDE["sg-jb"];
+  const cam = data.camera, side = L.CAM_SIDE[state.dir] || L.CAM_SIDE["sg-jb"];
   renderedCamSlot = camSlot();
-  const tile = L.cameraRows(cam && cam.latest, Date.now()).filter(r => r.name === side.name);
-  const week = camWeek(cam && cam.week, side);
-  box.hidden = !tile.length && !week.length;
-  if (box.hidden) return;
-  box.replaceChildren(
-    tile.length ? h("p", { class: "camwhen", text: `Traffic on the Causeway, camera at ${cam.latest.taken_at.slice(11, 16)}` }) : null,
-    tile.length ? h("div", { class: "camrows one" }, ...tile.map(r => h("div", { class: `blk ${r.cls} camr`, role: "group",
-      "aria-label": `${r.name}: ${r.label}` }, h("span", { class: "t", text: r.name }),
-      h("span", { class: "st", text: r.label })))) : null,
-    ...week,
-    h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." }));
+  const fig = $('#cams .cam[data-cam="2701"]');
+  if (fig) {
+    const r = L.cameraRows(cam && cam.latest, Date.now()).find(x => x.name === side.name);
+    const old = fig.querySelector(".camlabel");
+    if (old) old.remove();
+    if (r) fig.append(h("span", { class: `camlabel ${r.cls}`, role: "status",
+      title: `Rated from the picture at ${cam.latest.taken_at.slice(11, 16)}`, text: `${r.name}: ${r.label}` }));
+  }
+  const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
+  fold.hidden = !week.length;
+  if (!fold.dataset.ready) {  // first render: restore the fold, then remember each open / close
+    fold.dataset.ready = "1";
+    fold.open = store.get("camweek") === "1";
+    fold.addEventListener("toggle", () => store.set("camweek", fold.open ? "1" : ""));
+  }
+  $("#camrate").replaceChildren(...week,
+    ...(week.length ? [h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." })] : []));
 }
 // the usual week for one side: rows Mon-Sun, a cell per 10 min from 00:00, coloured by the usual level (past 2
 // weeks, holidays out); the current slot is outlined. Tap a row for that time and level.

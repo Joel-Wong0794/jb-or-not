@@ -28,7 +28,7 @@ The page shows, per direction and bus:
 
 - **Now and next 3 hours** (V2): the live ride time, then the usual one for each of the next three hours, coloured against that weekday's usual (Quicker / Usual / Slower ride, More often / Less often buses), with how many days each figure is based on. V1 shows the live figures as **Right now** tiles.
 - **Plan your day** (V2): pick *Wait for a bus* or *Ride across*, see a typical week as a grid (weekday × hour you leave), then the picked day hour by hour as bars with the minutes, all from the last 4 weeks. V1 shows line charts by hour with the best (green) and worst (red) hours.
-- **Traffic on the Causeway** (V2): LTA's live camera rated separately for each direction, To Johor and To Woodlands, as Clear / Moderate / Busy / Jammed: shown for the direction picked: the latest reading and the usual week (each weekday and 10-minute slot, past 2 weeks) (see below).
+- **Traffic on the Causeway** (V2): LTA's live camera rated separately for each direction, To Johor and To Woodlands, as Clear / Moderate / Busy / Jammed: shown for the direction picked: the latest reading as a label on the picture, and the usual week in a fold (each weekday and 10-minute slot, past 2 weeks) (see below).
 
 It measures the **bus ride only**. Immigration queues before boarding and after getting off aren't in any data source used here.
 

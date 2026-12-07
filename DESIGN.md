@@ -126,7 +126,7 @@ The look is calm and flat: a warm near-black surface, slightly lighter tiles, on
 
 **Key Characteristics:**
 - Dark by default, light kept as an option (theme button, remembered).
-- Glance first, depth below: hour strip → cameras → planner → charts → folded detail.
+- Glance first, depth below: cameras → hour strip → planner → folded detail.
 - Colour encodes the ride band (Quick / Moderate / Slow) and is never the only cue.
 - Flat tonal layers (surface → tile), no shadows.
 - Phone-first: 375 px wide, 44 px touch targets, no sideways scroll.
@@ -189,7 +189,7 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 
 A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first.
 
-- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction, bus) → warning lines → hour strip → How to read this → live cameras → Plan your day (days, hour, data calendar, Typical block, tabs, charts) → footer.
+- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction, bus) → warning lines → live cameras (+ usual traffic fold) → hour strip → How to read this → Plan your day (Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer.
 - **Sticky bar:** direction and bus toggles stay at the top while scrolling.
 - **Hour strip:** 4 equal columns (`repeat(4, minmax(0, 1fr))`, 6px gap), about 81px each at 375px. Now + the next 3 hours.
 - **Day buttons:** 7 equal columns, 4px gap.
@@ -253,7 +253,7 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 Native `<details>`: muted 14px summary, at least 32px tall. Used for How to read this, More detail and the data calendar. The detail inside is drawn when the fold opens.
 
 ### Camera images and viewer
-16:9 images, 10px radius, caption underneath in muted 13px; tap opens a full-screen dialog with +, −, Reset and ✕ buttons (dark #222, 44px), pinch, wheel and drag to pan.
+16:9 images, 10px radius, caption underneath in muted 13px. The Causeway picture carries the camera reading for the picked direction as a label (top-left, white 14px / 650 on 72% black, 4px left stripe in the level colour, word always shown). The usual traffic week sits in a fold under the cameras, closed by default and remembered. Tap opens a full-screen dialog with +, −, Reset and ✕ buttons (dark #222, 44px), pinch, wheel and drag to pan.
 
 ## Do's and Don'ts
 
