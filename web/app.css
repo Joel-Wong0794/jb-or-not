@@ -160,24 +160,13 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .camwhen { font-size: 13px; color: var(--ink2); margin: 4px 0 6px; }
 .camrows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .blk.camr .st { font-size: 22px; font-weight: 700; margin-top: 2px; }
-/* today's 10-min camera readings: one row per hour, 6 slots, each slot = to Johor (top) over to Woodlands */
-.camgrid { margin: 12px 0 0; }
-.camh { display: grid; grid-template-columns: 44px repeat(6, minmax(0, 1fr)); gap: 4px; align-items: center;
-  margin: 0 0 4px; }
-.camh .hh { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
-.camh .mm { font-size: 11px; color: var(--ink2); text-align: center; }
-.camh .slot { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none;
-  min-height: 44px; justify-content: center; cursor: pointer; }
-.camgrid i.c, .camkey i.c { display: block; height: 18px; border-radius: 4px; background: var(--tile);
-  border: 1px dashed var(--line); }
-.camkey i.c { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
-.camgrid i.c.lv0, .camkey i.c.lv0 { background: color-mix(in srgb, var(--quick) 35%, var(--tile)); border: 0; }
-.camgrid i.c.lv1, .camkey i.c.lv1 { background: var(--quick); border: 0; }
-.camgrid i.c.lv2, .camkey i.c.lv2 { background: var(--moderate); border: 0; }
-.camgrid i.c.lv3, .camkey i.c.lv3 { background: var(--slow); border: 0; }
-.camgrid i.c.nr, .camkey i.c.nr { background: repeating-linear-gradient(45deg, var(--tile) 0 3px, var(--line) 3px 5px);
-  border: 0; }
-.camearlier summary { font-size: 13px; color: var(--ink2); margin: 4px 0; cursor: pointer; }
+.camrows.one { grid-template-columns: 1fr; }
+.camkey i.c { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px;
+  border-radius: 3px; }
+.camkey i.c.lv0 { background: color-mix(in srgb, var(--quick) 35%, var(--tile)); }
+.camkey i.c.lv1 { background: var(--quick); }
+.camkey i.c.lv2 { background: var(--moderate); }
+.camkey i.c.lv3 { background: var(--slow); }
 .camtip { font-size: 13px; margin: 6px 0 2px; min-height: 1.3em; }
 .camkey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink2); margin: 4px 0 0; }
 .cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 8px 0 0; }

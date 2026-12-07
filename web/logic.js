@@ -217,7 +217,7 @@ export function staleText(age) {
 }
 
 // Traffic on the Causeway as rated from camera 2701 (camera.py, every 10 min). data.camera =
-// { latest: { slot, taken_at, to_johor: {level, label}, to_woodlands }, today: [["HH:MM", j, w], ...] }.
+// { latest: { slot, taken_at, to_johor: {level, label}, to_woodlands }, week: {...} }.
 export const CAM_LEVELS = ["Clear", "Moderate", "Busy", "Jammed"];
 
 // The "now" tiles: one per direction, or [] when there is no recent rating (image over maxAgeMin old;
@@ -232,24 +232,15 @@ export function cameraRows(latest, nowMs, maxAgeMin = 45) {
     .map(([name, r]) => ({ name, label: r.label, cls: CAM_CLASS[r.level] || "none" }));
 }
 
-// Today's 10-minute readings as hour rows, newest hour first: [{ hour: "16", cells: [{ t: "16:00", j, w }, x6] }].
-// j / w = level 0-3, null = not rated (rain, stuck camera), undefined = no reading (not yet, or not collected).
-export function cameraGrid(today) {
-  const byHour = new Map();
-  for (const [t, j, w] of today || []) {
-    const hh = t.slice(0, 2);
-    if (!byHour.has(hh)) byHour.set(hh, Array.from({ length: 6 }, (_, i) => ({ t: `${hh}:${i}0` })));
-    byHour.get(hh)[+t[3]] = { t, j, w };
-  }
-  return [...byHour].map(([hour, cells]) => ({ hour, cells })).reverse();
-}
+// The camera side for a page direction: going to JB = the "to Johor" carriageway, returning = "to Woodlands".
+export const CAM_SIDE = { "sg-jb": { key: "to_johor", short: "j", name: "To Johor" },
+  "jb-sg": { key: "to_woodlands", short: "w", name: "To Woodlands" } };
 
-// The words for one 10-min reading, for the tap line and screen readers.
-export function cameraCellText(c) {
-  const one = v => (v === undefined ? "no reading" : v === null ? "not rated" : CAM_LEVELS[v]);
-  return `${c.t} · To Johor ${one(c.j)} · To Woodlands ${one(c.w)}`;
+// Singapore calendar date and minute of day from a timestamp (Singapore has no daylight saving: UTC+8).
+export function sgtClock(nowMs) {
+  const t = new Date(nowMs + 8 * 3600e3);
+  return { date: t.toISOString().slice(0, 10), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
 }
-
 // The usual week from the camera (data.camera.week, built by dashboard.camera_week): for one side ("to_johor" or
 // "to_woodlands"), a row per weekday with 144 ten-minute cells from 00:00: { t: "HH:MM", v: level 0-3 or null, n: days }.
 // v is null where fewer than week.min_days readings exist. Returns [] when there is no week yet.
@@ -262,5 +253,5 @@ export function cameraWeek(week, side) {
 }
 export function cameraWeekText(day, c) {
   if (c.v === null) return `${day} ${c.t} · ${c.n ? `only ${c.n} day${c.n > 1 ? "s" : ""}` : "no readings"}`;
-  return `${day} ${c.t} · usually ${CAM_LEVELS[c.v]} (from ${c.n} days)`;
+  return `${day} ${c.t} · usually ${CAM_LEVELS[c.v]} (from ${c.n} day${c.n > 1 ? "s" : ""})`;
 }
