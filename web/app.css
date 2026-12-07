@@ -111,6 +111,7 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .hours .fill.quick { background: var(--quick); } .hours .fill.usual { background: var(--usual); }
 .hours .fill.slow { background: var(--slow); }
 .hours .hr.rough .fill { opacity: .5; }
+.hours .hr.sel, .hours.deps .hr { cursor: default; }
 .hours .hr.sel { outline: 2px solid var(--ink); outline-offset: -2px; background: var(--tile); }
 .axis { font-size: 12px; color: var(--ink2); margin: 4px 0 0 38px; }
 .heatkey .then { flex-basis: 100%; }
@@ -118,14 +119,6 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .fastslow { font-size: 14px; margin: 4px 0 8px; }
 details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin: 16px 0 4px; min-height: 32px;
   display: list-item; }
-
-/* charts (uPlot) */
-.chart { position: relative; width: 100%; margin-top: 4px; }
-.tip { position: absolute; top: 4px; z-index: 3; pointer-events: none; background: var(--tile); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 13px; line-height: 1.4;
-  max-width: 240px; }
-.tip[hidden] { display: none; }
-.uplot { font-family: inherit; }
 
 /* heatmap: rows = days, columns = hours */
 .heat { display: grid; grid-template-columns: 76px repeat(21, minmax(0, 1fr)); gap: 2px; font-size: 11px;

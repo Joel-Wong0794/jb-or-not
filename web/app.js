@@ -31,7 +31,6 @@ function h(tag, attrs = {}, ...kids) {
 
 let data = null, version = null;
 const state = { dir: null, grp: null, day: null, hour: null, tab: "wait" };
-let charts = [];  // live uPlot instances, destroyed before each redraw
 
 // ---------- loading ----------
 
@@ -94,8 +93,6 @@ function setState(change, save) {
 // ---------- rendering ----------
 
 function render() {
-  charts.forEach(u => u.destroy());
-  charts = [];
   if (!data) return;
   const updated = data.generated_at.slice(11, 16);
   $("#updated").textContent = `JB ⇄ Singapore checkpoints · updated ${updated}`;
@@ -303,67 +300,22 @@ function renderMore(page, g) {
   if (state.tab === "ride") { box.replaceChildren(...heatmapParts(page, g)); return; }
   const deps = g.departures[state.day];
   box.replaceChildren(h("p", { class: "note", text: `Buses seen leaving per hour, ${L.DAY_NAMES[state.day]} (at least)` }),
-    deps ? chartBox(el => barChart(el, deps), "Buses seen leaving per hour") : h("p", { class: "note", text: "No departures seen yet." }));
+    deps ? depBars(deps) : h("p", { class: "note", text: "No departures seen yet." }));
 }
 
-// ---------- charts (uPlot) ----------
+// ---------- buses per hour (plain bars, same rows as the hours list) ----------
 
-const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const X = L.HOURS.map(hh => L.hourX(hh) + 0.5);  // each hour's point sits in the middle of its hour
-// hour labels every 2 hours, every 4 on a phone (narrower than 520 px) so they don't overlap
-const ticks = width => (width < 520 ? [5, 9, 13, 17, 21, 25] : [5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25]);
-
-function chartBox(draw, label) {
-  const el = h("div", { class: "chart", role: "img", "aria-label": label });
-  requestAnimationFrame(() => { if (window.uPlot && el.isConnected) draw(el); });  // after layout: needs a width
-  return el;
-}
-
-function baseOpts(el, height, ytitle, xtitle) {
-  const ink2 = css("--ink2"), line = css("--line"), font = "12px system-ui, -apple-system, sans-serif";
-  const axis = { stroke: ink2, font, labelFont: font, grid: { stroke: line, width: 1 }, ticks: { show: false } };
-  return {
-    width: el.clientWidth, height,
-    legend: { show: false },
-    cursor: { y: false, drag: { x: false, y: false }, points: { show: false } },
-    scales: { x: { time: false, range: [4.5, 25.5] },
-      y: { range: (u, min, max) => [0, Math.max(5, Math.ceil(((max || 0) * 1.2) / 5) * 5)] } },
-    axes: [{ ...axis, splits: u => ticks(u.width), values: (u, s) => s.map(v => `${String(v % 24).padStart(2, "0")}:00`),
-      label: xtitle, labelSize: 22, size: 30 },
-      { ...axis, label: ytitle, labelSize: 22, size: 36 }],
-  };
-}
-
-function rectAt(u, x0, x1, fill) {
-  const ctx = u.ctx, l = u.valToPos(x0, "x", true), r = u.valToPos(x1, "x", true);
-  ctx.fillStyle = fill;
-  ctx.fillRect(l, u.bbox.top, r - l, u.bbox.height);
-}
-
-function barChart(el, deps) {
-  const y = L.HOURS.map(hh => (deps[hh] === undefined ? null : deps[hh]));
-  const page = data.directions[state.dir], accent = css("--accent");
-  const tip = h("div", { class: "tip", hidden: true, "aria-hidden": "true" });
-  const opts = baseOpts(el, 210, "buses per hour", `hour the bus left the ${page.berth} checkpoint`);
-  opts.series = [{}, { stroke: accent, fill: accent, width: 0, paths: uPlot.paths.bars({ size: [0.7, 40] }),
-    points: { show: false } }];
-  opts.hooks = { setCursor: [u => {
-    const i = u.cursor.idx;
-    if (i === null || i === undefined || y[i] === null) { tip.hidden = true; return; }
-    tip.replaceChildren(h("div", {}, h("b", { text: `${state.day} ${L.slotLabel(L.HOURS[i])}` })),
-      h("div", { text: `At least ${y[i].toFixed(1)} buses left` }));
-    tip.hidden = false;
-    tip.style.left = `${Math.max(0, Math.min(u.cursor.left + u.over.offsetLeft + 12, el.clientWidth - tip.offsetWidth))}px`;
-  }] };
-  const u = new uPlot(opts, [X, y], el);
-  el.append(tip);
-  track(u, el);
-}
-
-function track(u, el) {
-  charts.push(u);
-  new ResizeObserver(() => { if (el.clientWidth && el.clientWidth !== u.width) u.setSize({ width: el.clientWidth, height: u.height }); })
-    .observe(el);
+// buses seen leaving per hour on the picked day (a lower bound): one row per hour, bar scaled to the day's busiest
+function depBars(deps) {
+  const top = Math.max(0, ...L.HOURS.map(hh => deps[hh] || 0));
+  return h("div", { class: "hours deps", role: "list", "aria-label": "Buses seen leaving per hour" },
+    ...L.HOURS.map(hh => {
+      const v = deps[hh], text = v === undefined ? "—" : v.toFixed(1);
+      return h("div", { class: "hr", role: "listitem", "aria-label": `${hh}:00, at least ${text} buses` },
+        h("span", { class: "hh", text: `${hh}:00` }),
+        h("span", { class: "track" }, h("span", { class: "fill usual", style: `width:${top && v ? Math.round(v / top * 100) : 0}%` })),
+        h("span", { class: "v", text }));
+    }));
 }
 
 // ---------- cameras ----------
@@ -512,7 +464,7 @@ function themeButton() {
     root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
     store.set("theme", root.dataset.theme);
     label();
-    render();  // charts read their colours from the theme tokens
+    render();
   });
 }
 
