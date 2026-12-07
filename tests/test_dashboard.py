@@ -477,6 +477,69 @@ def test_live_numbers_behind_the_right_now_tiles():
     assert D.live_gap(deps, "950", now) is None
 
 
+# ---------- Now forecast: usual + weight * how far the last hour ran from usual ----------
+
+G3 = "160/170/170X"
+PLAN = pd.DataFrame([{"direction": "jb-sg", "weekday": "Fri", "group": G3, "slot": s, "median": m}
+                     for s, m in (("13:00", 10.0), ("14:00", 12.0), ("15:00", 20.0), ("00:00", 5.0))])
+
+
+def trip(left, reached, ride, ok=True, direction="jb-sg", group=G3):
+    return {"ok": ok, "direction": direction, "group": group, "service_day": DAY, "ride_min": ride,
+            "left_a": pd.Timestamp(f"{DAY} {left}"), "reached_b": pd.Timestamp(f"{DAY} {reached}")}
+
+
+def test_ride_deviation_compares_each_trip_with_the_usual_for_the_hour_it_left():
+    trips = pd.DataFrame([trip("13:30", "13:58", 28),             # +18 vs 13:00's 10, arrived before the hour
+                          trip("13:50", "14:06", 16),             # +6 vs 10
+                          trip("14:00", "14:14", 14),             # +2 vs 12
+                          trip("14:05", "14:15", 22),             # +10 vs 12
+                          trip("14:10", "14:18", 99, ok=False),   # dropped trip: ignored
+                          trip("14:01", "14:12", 50, group="950"),
+                          trip("14:02", "14:13", 50, direction="sg-jb")])
+    now = pd.Timestamp(f"{DAY} 15:00")
+    assert D.ride_deviation(trips, PLAN, "jb-sg", G3, now) == {"dev": 6.0, "n": 3}  # median of +6, +2, +10
+    assert D.ride_deviation(trips, PLAN, "jb-sg", G3, pd.Timestamp(f"{DAY} 17:00")) is None  # nothing in the hour
+    assert D.ride_deviation(trips, PLAN.iloc[:0], "jb-sg", G3, now) is None                 # no usual yet
+
+
+def test_forecast_rides_adds_the_weighted_deviation_to_the_usual():
+    now = pd.Timestamp(f"{DAY} 14:20")
+    dev = {"dev": 8.0, "n": 3}
+    assert D.forecast_rides(PLAN, "jb-sg", G3, now, dev, weights={0: 0.5, 1: 0.25}) == {"14": 16.0, "15": 22.0}
+    assert D.forecast_rides(PLAN, "jb-sg", G3, now, None, weights={0: 0.5}) == {}       # no live rides
+    assert D.forecast_rides(PLAN, "jb-sg", G3, now, dev, weights={}) == {}              # no weight: the usual stands
+    assert D.forecast_rides(PLAN, "jb-sg", G3, now, dev, weights={2: 0.5}) == {}        # no usual for 16:00
+    fast = {"dev": -30.0, "n": 2}
+    assert D.forecast_rides(PLAN, "jb-sg", G3, now, fast, weights={0: 1}) == {"14": 1.0}  # never below a minute
+    # after midnight the hour still belongs to Friday's service day
+    late = pd.Timestamp(f"{DAY} 00:30") + pd.Timedelta(days=1)
+    assert D.forecast_rides(PLAN, "jb-sg", G3, late, dev, weights={0: 0.5, 1: 0.5}) == {"00": 9.0}  # 01: no usual
+
+
+def test_data_json_carries_the_now_forecast(tmp_path):
+    """Wiring: data.json's forecast = forecast_rides on the usual without today, for the weighted bus only."""
+    db = tmp_path / "causeway.db"
+    fill_db(db, random_buses(40, service="170", first="2026-10-08 06:00", headway=(10, 20), seed=1),
+            "2026-10-08 05:30", "2026-10-08 12:00")
+    now = datetime.fromisoformat("2026-10-08 12:00:30")
+    c = D.compute(db, now)
+    assert c["plan_before"].empty                      # one day of data: no earlier usual, so no forecast ...
+    assert D.data_json(c, now)["directions"]["jb-sg"]["groups"]["160-170-170X"]["forecast"] == {}
+    usual = pd.DataFrame([{"direction": "jb-sg", "weekday": "Thu", "group": G3, "slot": f"{h:02d}:00", "median": 5.0}
+                          for h in range(5, 24)])
+    c["plan_before"] = usual                           # ... until there is one (here: 5 min at every hour)
+    groups = D.data_json(c, now)["directions"]["jb-sg"]["groups"]
+    dev = D.ride_deviation(c["per_dir"]["jb-sg"]["trips14"], usual, "jb-sg", G3, now)
+    assert dev is not None
+    assert groups["160-170-170X"]["forecast"] == {"12": round(5.0 + 0.57 * dev["dev"], 1)}
+    assert groups["950"]["forecast"] == {}            # no weight for 950
+
+
+def test_forecast_weights_only_where_the_backtest_found_a_gain():
+    assert D.FORECAST_WEIGHT == {"jb-sg": {G3: {0: 0.57}}}
+
+
 def test_data_json_empty_db(tmp_path):
     db = tmp_path / "causeway.db"
     open_db(db).close()
@@ -515,8 +578,9 @@ def test_data_json_contract(tmp_path):
         assert {"title", "name", "berth", "coverage", "dates", "groups"} <= set(page)
         assert list(page["groups"]) == [D.group_key(g) for g in D.BUS_ORDER]
         for g in page["groups"].values():
-            assert {"name", "gap_shown", "live", "typical", "best", "worst", "best_text", "departures", "today",
-                    "heatmap"} <= set(g)
+            assert {"name", "gap_shown", "live", "forecast", "typical", "best", "worst", "best_text", "departures",
+                    "today", "heatmap"} <= set(g)
+            assert all(len(hh) == 2 and v == round(v, 1) for hh, v in g["forecast"].items())
             assert set(g["live"]) == {"window", "ride", "gap"}
             for live in (g["live"]["ride"], g["live"]["gap"]):
                 assert live is None or live["median"] == round(live["median"], 1)  # 0.1 min, like every figure

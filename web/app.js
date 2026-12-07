@@ -133,7 +133,7 @@ function renderBar() {
 // button: strip blocks are tappable (open that hour in Plan your day); src: show "live" / "usually".
 function blockEl(b, { button = false, src = true } = {}) {
   const cls = ["blk", b.status ? b.status.key : "none", b.rough ? "rough" : ""].filter(Boolean).join(" ");
-  const from = !src ? "" : b.kind === "live" ? "live" : b.kind === "usual" ? "usually" : "";
+  const from = !src ? "" : ({ live: "live", expected: "expected", usual: "usually" })[b.kind] || "";
   const num = v => (v === null ? "—" : String(Math.round(v)));
   const big = (value, what) => [h("span", { class: "lbl", text: what }),
     h("span", { class: "big" }, num(value), value === null ? null : h("small", { text: "min" }))];

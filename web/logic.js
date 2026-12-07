@@ -128,8 +128,9 @@ export function statusOf(min, rules) {
   return { key: "slow", word: "Slow" };
 }
 
-// Four blocks: now (live: the last hour's trips; if none, the usual figure for this hour), then the next 3 hours
-// (the usual figure for today's weekday at that hour, past 4 weeks). g = one bus group from data.json.
+// Four blocks: now, then the next 3 hours (the usual figure for today's weekday at that hour, past 4 weeks).
+// Now = expected (g.forecast for this hour: the usual adjusted by how the last hour ran; only some buses have one,
+// see dashboard.FORECAST_WEIGHT), else live (the last hour's trips), else the usual. g = one bus group from data.json.
 // Hours belong to the service day, so at 00:30 "now" is still the evening's weekday; past 01:00 there are no buses.
 // stale = the data is over 30 min old: then the "live" figures are old too, so Now shows the usual instead.
 export function stripBlocks(g, { hour, day, rules, stale = false }) {
@@ -141,14 +142,19 @@ export function stripBlocks(g, { hour, day, rules, stale = false }) {
     // ride; the same for all four blocks of a bus so they line up
     const b = { hh, label: i === 0 ? "Now" : `${hh}:00`, kind: "none", ride: null, gap: null, status: null,
       basis: "", rough: false, lead: g.gap_shown ? "gap" : "ride" };
-    if (i === 0 && !stale && g.live && g.live.ride) {
+    const expected = i === 0 && !stale && g.forecast ? g.forecast[hh] : undefined;
+    if (expected !== undefined && expected !== null) {
+      Object.assign(b, { kind: "expected", ride: expected,
+        basis: g.live && g.live.ride ? `last hr ${Math.round(g.live.ride.median)} min` : "",
+        gap: g.gap_shown && g.live && g.live.gap ? g.live.gap.median : null });
+    } else if (i === 0 && !stale && g.live && g.live.ride) {
       Object.assign(b, { kind: "live", ride: g.live.ride.median, basis: `${g.live.ride.n} trips`,
         gap: g.gap_shown && g.live.gap ? g.live.gap.median : null });
     } else if (!HOURS.includes(hh)) {
       b.basis = "No buses";
       b.status = null;
     } else fillUsual(b, byHour[hh], g, rules);
-    if (b.kind === "live") b.status = statusOf(b.ride, rules);
+    if (b.kind === "live" || b.kind === "expected") b.status = statusOf(b.ride, rules);
     blocks.push(b);
   }
   return blocks;
