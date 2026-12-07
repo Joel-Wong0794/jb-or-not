@@ -34,6 +34,10 @@ ROOT = Path(__file__).parent
 DB_PATH = ROOT / "data" / "causeway.db"
 OUT = ROOT / "dashboard.html"
 OUT_JSON = ROOT / "data.json"  # V2: the data behind the V2 page (web/), uploaded next to it
+CAMERA_MAX_AGE_MIN = 30  # the latest camera rating (camera.py, every 10 min) counts as "now" up to this age
+CAMERA_WEEK_DAYS = 28  # whole-week camera view: the usual level per weekday x 10-min slot over this many days
+CAMERA_WEEK_MIN = 2  # ...shown only when at least this many of those days have a rating for the slot
+CAMERA_LEVELS = ("Clear", "Moderate", "Busy", "Jammed")  # camera.LEVELS (not imported: camera.py needs Pillow)
 SCHEMA_VERSION = 1  # data.json format; raise it when a field changes meaning or is removed
 SGT = ZoneInfo("Asia/Singapore")
 
@@ -1078,8 +1082,79 @@ def ph_dates(days):
     return [d for d in days if C.day_flags(d)["sg_ph"] or C.day_flags(d)["my_ph"]]
 
 
-def data_json(c, now):
-    """The whole V2 data file as a dict (json.dumps-ready). `c` = compute() result, None before the first poll."""
+def camera_level(score):
+    """A camera score (expected level 0-3, None when not rated) -> level 0-3 or None."""
+    return None if score is None or score != score else int(min(3, max(0, round(score))))
+
+
+def camera_json(db_path, now):
+    """The camera ratings for data.json: `today` = every 10-min slot of today's service day as
+    ["HH:MM", to Johor level, to Woodlands level] (None = not rated), `latest` = the last rated slot if at most
+    CAMERA_MAX_AGE_MIN old. None when there is nothing (no table yet, or no slot today)."""
+    start = pd.Timestamp(service_day(now)) + pd.Timedelta(hours=SERVICE_DAY_START_HOUR)
+    try:
+        con = sqlite3.connect(db_path, timeout=30)
+        try:
+            rows = con.execute("SELECT slot, taken_at, to_johor, to_woodlands FROM camera_ratings "
+                               "WHERE slot >= ? AND slot <= ? ORDER BY slot",
+                               (f"{start:%Y-%m-%d %H:%M:%S}", f"{now:%Y-%m-%d %H:%M:%S}")).fetchall()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+    week = camera_week(db_path, now)
+    if not rows:
+        return {"latest": None, "today": [], "week": week} if week else None
+    today = [[slot[11:16], camera_level(j), camera_level(w)] for slot, _, j, w in rows]
+    latest = None
+    rated = [r for r in rows if r[2] is not None and r[3] is not None]
+    if rated:
+        slot, taken, j, w = rated[-1]
+        if (now - datetime.fromisoformat(slot)).total_seconds() <= CAMERA_MAX_AGE_MIN * 60:
+            latest = {"slot": slot[11:16], "taken_at": taken.replace(" ", "T"),
+                      **{k: {"level": camera_level(v), "label": CAMERA_LEVELS[camera_level(v)], "score": round(v, 2)}
+                         for k, v in (("to_johor", j), ("to_woodlands", w))}}
+    return {"latest": latest, "today": today, "week": week}
+
+
+def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
+    """The whole-week camera view: for each direction, weekday and 10-min slot (00:00-23:50, calendar day), the
+    median camera score over the last `days` days before today, as a level 0-3 (None with fewer than
+    CAMERA_WEEK_MIN days), and how many days it is from. Public holidays, their eves and last days off are left
+    out, as for the bus figures. None before there is any rating."""
+    first = (now - timedelta(days=days)).date()
+    try:
+        con = sqlite3.connect(db_path, timeout=30)
+        try:
+            df = pd.read_sql_query("SELECT slot, to_johor, to_woodlands FROM camera_ratings WHERE slot >= ? AND slot < ?",
+                                   con, params=(f"{first} 00:00:00", f"{now.date()} 00:00:00"))
+        finally:
+            con.close()
+    except (sqlite3.Error, pd.errors.DatabaseError):
+        return None
+    if df.empty:
+        return None
+    df["date"] = df.slot.str[:10]
+    df = df[~df.date.map(lambda d: C.is_special(d))]
+    df["wd"] = pd.to_datetime(df.date).dt.strftime("%a")
+    df["hm"] = df.slot.str[11:16]
+    slots = [f"{h:02d}:{m:02d}" for h in range(24) for m in range(0, 60, 10)]
+    out = {"from": str(first), "to": str(now.date() - timedelta(days=1)), "min_days": CAMERA_WEEK_MIN}
+    for side in ("to_johor", "to_woodlands"):
+        g = df.dropna(subset=[side]).groupby(["wd", "hm"])[side].agg(["median", "count"])
+        lv, n = {}, {}
+        for wd in WEEKDAYS:
+            med = [g.loc[(wd, hm), "median"] if (wd, hm) in g.index else None for hm in slots]
+            cnt = [int(g.loc[(wd, hm), "count"]) if (wd, hm) in g.index else 0 for hm in slots]
+            lv[wd] = [camera_level(m) if k >= CAMERA_WEEK_MIN else None for m, k in zip(med, cnt)]
+            n[wd] = cnt
+        out[side] = {"level": lv, "days": n}
+    return out
+
+
+def data_json(c, now, camera=None):
+    """The whole V2 data file as a dict (json.dumps-ready). `c` = compute() result, None before the first poll.
+    `camera`: camera_json() result (camera traffic level per direction, every 10 min), None to leave it out."""
     today = service_day(now)
     flags = C.day_flags(today)
     out = {"schema_version": SCHEMA_VERSION, "generated_at": f"{now:%Y-%m-%dT%H:%M:%S}+08:00",
@@ -1089,6 +1164,7 @@ def data_json(c, now):
            "rules": {"quick_max": QUICK_MAX, "slow_min": SLOW_MIN, "min_days": ROUGH_DAYS,
                      "min_trips": MIN_TRIPS_PER_SLOT, "cover_full": COVER_FULL, "cover_part": COVER_PART},
            "cameras": [{"id": cid, "name": name} for cid, name in CAMERAS],
+           "camera": camera,
            # bus toggle order (first = default); stated because JavaScript sorts number-like keys ("950") first
            "group_order": [group_key(g) for g in BUS_ORDER],
            "ph_dates": [], "directions": {}}
@@ -1110,7 +1186,7 @@ def main():
     now = datetime.now(SGT).replace(tzinfo=None, microsecond=0)
     c = compute(DB_PATH, now)
     OUT.write_text(build_html(c, now), encoding="utf-8")
-    OUT_JSON.write_text(json.dumps(data_json(c, now), separators=(",", ":"), allow_nan=False), encoding="utf-8")
+    OUT_JSON.write_text(json.dumps(data_json(c, now, camera_json(DB_PATH, now)), separators=(",", ":"), allow_nan=False), encoding="utf-8")
     print(f"{now} dashboard ok {time.time() - start:.1f}s", flush=True)
 
 

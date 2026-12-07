@@ -215,3 +215,52 @@ export function staleText(age) {
   const when = age < 120 ? `${age} min` : `${Math.floor(age / 60)} h`;
   return `Data is ${when} old. Collection may be paused.`;
 }
+
+// Traffic on the Causeway as rated from camera 2701 (camera.py, every 10 min). data.camera =
+// { latest: { slot, taken_at, to_johor: {level, label}, to_woodlands }, today: [["HH:MM", j, w], ...] }.
+export const CAM_LEVELS = ["Clear", "Moderate", "Busy", "Jammed"];
+
+// The "now" tiles: one per direction, or [] when there is no recent rating (image over maxAgeMin old;
+// taken_at is Singapore time without an offset). Colours reuse the ride bands: Clear and Moderate green,
+// Busy amber, Jammed red; the word is always shown.
+const CAM_CLASS = ["quick", "quick", "moderate", "slow"];
+export function cameraRows(latest, nowMs, maxAgeMin = 45) {
+  if (!latest || !latest.taken_at) return [];
+  const age = (nowMs - Date.parse(latest.taken_at + "+08:00")) / 60000;
+  if (!(age >= -5 && age <= maxAgeMin)) return [];
+  return [["To Johor", latest.to_johor], ["To Woodlands", latest.to_woodlands]].filter(([, r]) => r)
+    .map(([name, r]) => ({ name, label: r.label, cls: CAM_CLASS[r.level] || "none" }));
+}
+
+// Today's 10-minute readings as hour rows, newest hour first: [{ hour: "16", cells: [{ t: "16:00", j, w }, x6] }].
+// j / w = level 0-3, null = not rated (rain, stuck camera), undefined = no reading (not yet, or not collected).
+export function cameraGrid(today) {
+  const byHour = new Map();
+  for (const [t, j, w] of today || []) {
+    const hh = t.slice(0, 2);
+    if (!byHour.has(hh)) byHour.set(hh, Array.from({ length: 6 }, (_, i) => ({ t: `${hh}:${i}0` })));
+    byHour.get(hh)[+t[3]] = { t, j, w };
+  }
+  return [...byHour].map(([hour, cells]) => ({ hour, cells })).reverse();
+}
+
+// The words for one 10-min reading, for the tap line and screen readers.
+export function cameraCellText(c) {
+  const one = v => (v === undefined ? "no reading" : v === null ? "not rated" : CAM_LEVELS[v]);
+  return `${c.t} · To Johor ${one(c.j)} · To Woodlands ${one(c.w)}`;
+}
+
+// The usual week from the camera (data.camera.week, built by dashboard.camera_week): for one side ("to_johor" or
+// "to_woodlands"), a row per weekday with 144 ten-minute cells from 00:00: { t: "HH:MM", v: level 0-3 or null, n: days }.
+// v is null where fewer than week.min_days readings exist. Returns [] when there is no week yet.
+export const slotTime = i => `${String(Math.floor(i / 6)).padStart(2, "0")}:${i % 6}0`;
+export function cameraWeek(week, side) {
+  const s = week && week[side];
+  if (!s) return [];
+  return WEEKDAYS.map(day => ({ day, cells: Array.from({ length: 144 }, (_, i) => ({
+    t: slotTime(i), v: (s.level[day] || [])[i] ?? null, n: (s.days[day] || [])[i] || 0 })) }));
+}
+export function cameraWeekText(day, c) {
+  if (c.v === null) return `${day} ${c.t} · ${c.n ? `only ${c.n} day${c.n > 1 ? "s" : ""}` : "no readings"}`;
+  return `${day} ${c.t} · usually ${CAM_LEVELS[c.v]} (from ${c.n} days)`;
+}

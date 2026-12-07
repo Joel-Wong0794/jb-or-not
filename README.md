@@ -29,6 +29,7 @@ The page shows, per direction and bus:
 - **Now and next 3 hours** (V2): the live ride time, then the usual one for each of the next three hours, marked Quick / Moderate / Slow, with how many days each figure is based on. V1 shows the live figures as **Right now** tiles.
 - **Typical <day>, <hour>:** the median over the last 4 weeks for that weekday and hour, with the usual range.
 - **Charts by hour:** ride time and gap between buses, with the best (green) and worst (red) hours to travel.
+- **Traffic on the Causeway** (V2): LTA's live camera rated separately for each direction, To Johor and To Woodlands, as Clear / Moderate / Busy / Jammed: the latest reading, today's readings every 10 minutes, and the usual week (each weekday and 10-minute slot, past 4 weeks) (see below).
 
 It measures the **bus ride only**. Immigration queues before boarding and after getting off aren't in any data source used here.
 
@@ -56,11 +57,16 @@ In short:
 3. **Gap between buses** = time from one departure to the next, counting any bus that uses the same berth.
 4. **Typical values** = the median of all rides and gaps in the last 4 weeks for that weekday and hour, public holidays left out, and only shown if there are at least 3.
 
+## Live traffic camera
+
+The page also rates the live LTA camera picture of the Causeway, one level per direction. A small model, trained on 400 frames I rated by hand, cuts out each carriageway, measures edges, colour, headlights and tail lights along it, and turns those into Clear / Moderate / Busy / Jammed. On days it never saw, it matches the hand rating exactly 62–70% of the time and is within one level 98% of the time. Its "to Woodlands" level follows the measured JB → Singapore bus ride: a median of 2.8 min in Clear hours and 15.5 min in Jammed ones. It runs on the VM with numpy alone. Details, accuracy and sample images: [camera model report](readme/camera_model_report.md).
+
 ## Architecture
 
 ```
 LTA DataMall ──every min──▶ collector.py ──▶ SQLite (raw polls)
                                                  │ every 15 min
+LTA camera 2701 (data.gov.sg) ──▶ camera.py (every 10 min) ──▶ SQLite (camera_ratings)
                                                  ▼
                               dashboard.py + trips.py ──▶ dashboard.html (V1)
                                        (compute once)  ──▶ data.json (V2 data)
@@ -76,6 +82,7 @@ LTA DataMall ──every min──▶ collector.py ──▶ SQLite (raw polls)
 | Google Cloud VM     | e2-micro, Always Free tier, Debian 12. `cron` runs everything                                        |
 | `collector.py`      | Polls the 4 stops every minute and stores the raw rows                                               |
 | `trips.py`          | Pure functions: GPS positions → bus tracks → rides and departures                                    |
+| `camera.py`         | Every 10 min: rates the Causeway camera image of each 10-minute mark per direction, filling missed slots from data.gov.sg's past images (trained model in `data/camera_model.json`, numpy only). Training and checks in `analysis/camera/` |
 | `calendar_flags.py` | Singapore and Johor public holidays (`holidays` package), so they stay out of the typical values     |
 | `dashboard.py`      | Every 15 min: computes everything once, then writes the V1 page (static HTML, Plotly charts) and `data.json` for V2. Uploaded to a public bucket. No web server |
 | `web/`              | The V2 page: plain HTML, CSS and JavaScript (no framework, no build step), uPlot charts. Downloads `data.json` and draws it; all maths stays in tested Python. Its look (colours, type, components, rules) is written down in [`DESIGN.md`](DESIGN.md) |
@@ -111,4 +118,5 @@ The VM pulls instead of GitHub pushing to it: no SSH key stored in GitHub and no
 | Positions come once a minute             | Each ride and gap is accurate to about ±1 min                                                               |
 | SG → JB rides read low                   | LTA drops a bus from 46211's list once its ETA passes, even mid-Causeway, so slow rides are lost more often |
 | Typical values need weeks of data        | Each weekday × hour needs at least 3 rides; quiet hours stay blank until enough data builds up              |
+| Camera rating is about the road          | It rates cars and lorries, not the bus. It follows the JB → SG bus ride only loosely and the SG → JB ride not at all; dusk and haze can read a jam as Moderate |
 | Holidays are rare                        | Public holidays are left out of the typical values; there aren't enough of them yet for their own profile   |

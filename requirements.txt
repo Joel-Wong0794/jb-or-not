@@ -7,3 +7,5 @@ numpy==2.4.6
 plotly==7.1.0
 holidays==0.106
 pytest==9.1.1
+# camera.py: reads the traffic camera image (crop + resize); added 2026-12-07
+pillow==13.0.0
