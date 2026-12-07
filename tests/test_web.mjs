@@ -248,6 +248,20 @@ test("whole week grid: one row per weekday, one cell per hour, each against its 
   assert.equal(L.weekGrid({}, rules).length, 7);  // no typical yet: empty rows, no crash
 });
 
+test("whole week grid for the Waiting tab: the gap between buses, only where it is shown", () => {
+  const rules = { min_days: 3 };
+  const g = { gap_shown: true, typical: { Fri: { "07": { ride: { median: 30, days: 4 }, gap: { median: 4, days: 4 } },
+    "12": { gap: { median: 8, days: 4 } }, "22": { gap: { median: 15, days: 2 } } } } };
+  const fri = L.weekGrid(g, rules, "gap")[4].cells;  // Friday's usual gap: 8 (margin 2)
+  const c7 = fri.find(c => c.hh === "07"), c22 = fri.find(c => c.hh === "22");
+  assert.deepEqual([c7.value, c7.status.key], [4, "quick"]);
+  assert.equal(c7.text, "Friday, 07:00–08:00: a bus every 4 min (More often), from 4 days");
+  assert.equal(c22.text, "Friday, 22:00–23:00: a bus every 15 min (Less often), from 2 days · rough");
+  const hidden = L.weekGrid({ ...g, gap_shown: false }, rules, "gap");
+  assert.ok(hidden.every(r => r.cells.every(c => c.value === null)));  // e.g. 950 JB -> SG: no gap figures
+  assert.equal(L.weekGrid(g, rules)[4].cells.find(c => c.hh === "07").value, 30);  // default: the ride
+});
+
 test("cameraRows: both directions, colours, stale or missing left out", () => {
   const now = Date.parse("2026-12-07T16:00:00+08:00");
   const latest = { slot: "15:50", taken_at: "2026-12-07T15:56:05",

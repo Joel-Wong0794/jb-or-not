@@ -293,17 +293,20 @@ function heatmapDetails(page, g) {
     hm.days.length ? [grid, heatKey(), cap] : h("p", { class: "note", text: "No trips measured yet." }));
 }
 
-// key under a heatmap: each colour against that weekday's usual ride (the word beside the colour)
-function heatKey() {
-  return h("div", { class: "heatkey" }, ...[["quick", "Quicker"], ["usual", "Usual"], ["slow", "Slower"]]
-    .map(([k, t]) => h("span", {}, h("i", { class: k }), t)), h("span", { text: "than usual for that weekday" }));
+// key under a heatmap: each colour against that weekday's usual (the word beside the colour)
+function heatKey(kind = "ride") {
+  const words = kind === "gap" ? ["More often", "Usual", "Less often"] : ["Quicker", "Usual", "Slower"];
+  return h("div", { class: "heatkey" }, ...["quick", "usual", "slow"]
+    .map((k, i) => h("span", {}, h("i", { class: k }), words[i])), h("span", { text: "than usual for that weekday" }));
 }
 
-// The whole week: the usual ride for every weekday and hour (past 4 weeks). Tap a square to pick that day and
-// hour in Plan your day; the picked one is outlined and its figure written underneath.
+// The whole week: the usual figure for every weekday and hour (past 4 weeks), for the tab picked below it
+// (Waiting at the berth = the gap between buses, Ride across = the ride). Tap a square to pick that day and hour
+// in Plan your day; the picked one is outlined and its figure written underneath.
 function renderWeek(g) {
-  const today = nowParts().day, rows = L.weekGrid(g, data.rules);
-  const grid = h("div", { class: "heat week", role: "grid", "aria-label": "Usual ride by weekday and hour" });
+  const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "ride across";
+  const today = nowParts().day, rows = L.weekGrid(g, data.rules, kind);
+  const grid = h("div", { class: "heat week", role: "grid", "aria-label": `Usual ${what} by weekday and hour` });
   grid.append(h("span", {}), ...L.HOURS.map((hh, i) => h("span", { class: "hh", text: i % 3 === 0 ? hh : "" })));
   let picked = "";
   rows.forEach(r => {
@@ -319,11 +322,11 @@ function renderWeek(g) {
     const c = e.target.closest(".c");
     if (c) setState({ day: c.dataset.wd, hour: c.dataset.wh });
   });
-  const any = rows.some(r => r.cells.some(c => c.ride !== null));
+  const any = rows.some(r => r.cells.some(c => c.value !== null));
   $("#week").replaceChildren(h("h3", { text: "The whole week" }),
-    h("p", { class: "note", text: "Usual ride across, past 4 weeks · tap a square to pick it" }),
-    ...(any ? [grid, heatKey(), h("p", { class: "note pickcap", "aria-live": "polite", text: picked })]
-      : [h("p", { class: "note", text: "Not enough trips yet." })]));
+    h("p", { class: "note", text: `Usual ${what}, past 4 weeks · tap a square to pick it` }),
+    ...(any ? [grid, heatKey(kind), h("p", { class: "note pickcap", "aria-live": "polite", text: picked })]
+      : [h("p", { class: "note", text: "Not enough data yet." })]));
 }
 
 // ---------- charts (uPlot) ----------
