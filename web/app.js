@@ -288,7 +288,7 @@ function renderHours(page, g) {
   $("#hours").replaceChildren(...[h("h3", { text: `${L.DAY_NAMES[day]}, hour by hour` }),
     h("p", { class: "note", text: kind === "gap" ? `Minutes between buses at the ${page.berth} berth`
       : "Minutes across the Causeway" }),
-    ...(d.any ? [list, cap] : [h("p", { class: "note", text: "Not enough data yet." })]),
+    ...(d.any ? [list, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })]),
     kind === "ride" && g.best_text[day] ? h("p", { class: "fastslow", text: g.best_text[day] }) : null].filter(Boolean));
 }
 
@@ -477,7 +477,11 @@ document.addEventListener("click", e => {
   else if (b.dataset.grp) setState({ grp: b.dataset.grp }, true);
   else if (b.dataset.day) setState({ day: b.dataset.day });
   else if (b.dataset.tab) setState({ tab: b.dataset.tab });
-  else if (b.dataset.hr) setState({ hour: b.dataset.hr });
+  else if (b.dataset.hr) {  // the list is rebuilt, so put focus back on the same hour (keyboard users)
+    setState({ hour: b.dataset.hr });
+    const again = $(`#hours [data-hr="${b.dataset.hr}"]`);
+    if (again) again.focus({ preventScroll: true });
+  }
   else if (b.dataset.strip) {  // an hour in the strip: show it in Plan your day (today, that hour outlined)
     setState({ day: nowParts().day, hour: b.dataset.strip });
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

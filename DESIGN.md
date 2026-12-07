@@ -240,7 +240,7 @@ Underline tabs: equal width, muted text; selected has ink text, 600 weight and a
 A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last day off, red for "data is N min old". Hidden when not needed.
 
 ### Hour bars (no chart library)
-- One row per hour: `HH:00` (muted), a bar, the minutes (right-aligned). Grid 46px / 1fr / 52px.
+- One row per hour, 44px tall (a touch target): `HH:00` (muted), a bar, the minutes (right-aligned). Grid 46px / 1fr / 52px. The key sentence repeats under the list, so every colour has its word nearby.
 - Bar 12px tall, 3px radius, in the status colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
 - The picked hour has a 2px ink outline; tapping a row shows its full text underneath.
 - Buses per hour (More detail, Wait) uses the same rows in the neutral `usual` colour, scaled to that day.
