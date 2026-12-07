@@ -98,29 +98,28 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
   color: var(--ink); padding: 0; }
 .days button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink);
   font-weight: 600; }
-.hourpick { display: flex; align-items: center; gap: 8px; color: var(--ink2); margin: 4px 0; }
-.hourpick select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--tile); color: var(--ink); }
-.tabs { display: flex; margin: 20px 0 4px; border-bottom: 1px solid var(--line); }
-.tabs button { flex: 1; min-height: 44px; border: 0; border-bottom: 3px solid transparent; background: none;
-  color: var(--ink2); }
-.tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.seg.tabs { margin: 8px 0 4px; }
+/* the picked day hour by hour: hour, bar (one scale for the bus's whole week), minutes; tap a row to pick it */
+.hours { display: flex; flex-direction: column; gap: 0; margin-top: 4px; }
+.hours .hr { display: grid; grid-template-columns: 46px 1fr 52px; align-items: center; gap: 8px; min-height: 44px;
+  padding: 0 6px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 14px;
+  text-align: left; cursor: pointer; }
+.hours .hr .hh { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.hours .hr .v { text-align: right; font-variant-numeric: tabular-nums; }
+.hours .track { height: 14px; }
+.hours .fill { display: block; height: 100%; border-radius: 3px; background: var(--line); }
+.hours .fill.quick { background: var(--quick); } .hours .fill.usual { background: var(--usual); }
+.hours .fill.slow { background: var(--slow); }
+.hours .hr.rough .fill { opacity: .5; }
+.hours .hr.sel, .hours.deps .hr { cursor: default; }
+.hours.deps .hr { min-height: 30px; }
+.hours .hr.sel { outline: 2px solid var(--ink); outline-offset: -2px; background: var(--tile); }
+.axis { font-size: 12px; color: var(--ink2); margin: 4px 0 0 38px; }
+.heatkey .then { flex-basis: 100%; }
+.more { margin-top: 8px; }
 .fastslow { font-size: 14px; margin: 4px 0 8px; }
 details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin: 16px 0 4px; min-height: 32px;
   display: list-item; }
-
-/* charts (uPlot) */
-.chart { position: relative; width: 100%; margin-top: 4px; }
-.tip { position: absolute; top: 4px; z-index: 3; pointer-events: none; background: var(--tile); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 13px; line-height: 1.4;
-  max-width: 240px; }
-.tip[hidden] { display: none; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink2); margin: 2px 0 6px; }
-.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
-.sw.line { height: 3px; border-radius: 2px; vertical-align: 3px; background: var(--accent); }
-.sw.best { background: var(--best); } .sw.worst { background: var(--worst); }
-.sw.dots { border-radius: 50%; background: var(--dots); }
-.uplot { font-family: inherit; }
 
 /* heatmap: rows = days, columns = hours */
 .heat { display: grid; grid-template-columns: 76px repeat(21, minmax(0, 1fr)); gap: 2px; font-size: 11px;
@@ -140,7 +139,7 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .heat.week .rl { line-height: 22px; }
 .heat.week .rl.today { color: var(--ink); font-weight: 650; }
 .heat.week .c.rough { opacity: .45; }
-#week .pickcap { min-height: 1.5em; }
+#hours .pickcap { min-height: 1.5em; }
 .heatkey { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ink2); margin: 6px 0; }
 .heatkey { flex-wrap: wrap; gap: 4px 12px; }
 .heatkey span { display: inline-flex; align-items: center; gap: 4px; }

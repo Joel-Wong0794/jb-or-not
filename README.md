@@ -27,8 +27,7 @@ This project **measures** it instead. It watches the buses every minute, works o
 The page shows, per direction and bus:
 
 - **Now and next 3 hours** (V2): the live ride time, then the usual one for each of the next three hours, coloured against that weekday's usual (Quicker / Usual / Slower ride, More often / Less often buses), with how many days each figure is based on. V1 shows the live figures as **Right now** tiles.
-- **Typical <day>, <hour>:** the median over the last 4 weeks for that weekday and hour, with the usual range.
-- **Charts by hour:** ride time and gap between buses, with the best (green) and worst (red) hours to travel.
+- **Plan your day** (V2): pick *Wait for a bus* or *Ride across*, see a typical week as a grid (weekday × hour you leave), then the picked day hour by hour as bars with the minutes, all from the last 4 weeks. V1 shows line charts by hour with the best (green) and worst (red) hours.
 - **Traffic on the Causeway** (V2): LTA's live camera rated separately for each direction, To Johor and To Woodlands, as Clear / Moderate / Busy / Jammed: shown for the direction picked: the latest reading and the usual week (each weekday and 10-minute slot, past 2 weeks) (see below).
 
 It measures the **bus ride only**. Immigration queues before boarding and after getting off aren't in any data source used here.
@@ -85,7 +84,7 @@ LTA camera 2701 (data.gov.sg) ──▶ camera.py (every 10 min) ──▶ SQLit
 | `camera.py`         | Every 10 min: rates the Causeway camera image of each 10-minute mark per direction, filling missed slots from data.gov.sg's past images (trained model in `data/camera_model.json`, numpy only). Training and checks in `analysis/camera/` |
 | `calendar_flags.py` | Singapore and Johor public holidays (`holidays` package), so they stay out of the typical values     |
 | `dashboard.py`      | Every 15 min: computes everything once, then writes the V1 page (static HTML, Plotly charts) and `data.json` for V2. Uploaded to a public bucket. No web server |
-| `web/`              | The V2 page: plain HTML, CSS and JavaScript (no framework, no build step), uPlot charts. Downloads `data.json` and draws it; all maths stays in tested Python. Its look (colours, type, components, rules) is written down in [`DESIGN.md`](DESIGN.md) |
+| `web/`              | The V2 page: plain HTML, CSS and JavaScript (no framework, no build step, no chart library). Downloads `data.json` and draws it; all maths stays in tested Python. Its look (colours, type, components, rules) is written down in [`DESIGN.md`](DESIGN.md) |
 | Weekly backup       | Database copied to a private bucket every Sunday, kept for 30 days                                   |
 | `quality_app.py`    | Local Streamlit app to inspect data quality from a database snapshot (not run on the VM)             |
 

@@ -14,12 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Causeway Bus">
 <!-- dark by default; a saved choice from the theme button wins (set before the CSS paints, so no flash) -->
 <script>try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<!-- uPlot: small chart library, exact version + integrity hash (the browser refuses a changed file) -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.min.css"
-      integrity="sha256-32MMao1vjur/JktQ9zzlsRT2Rv/ZoLt08EmwoAE1+gQ=" crossorigin="anonymous">
 <link rel="stylesheet" href="app.css">
-<script defer src="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.iife.min.js"
-        integrity="sha256-GcjUxq2Ikpp59K5J1vcWFWbf0Lo9FcxJXpdPeH63jx8=" crossorigin="anonymous"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -70,19 +65,17 @@
 
   <section id="plan" aria-labelledby="plan-h">
     <h2 id="plan-h">Plan your day</h2>
-    <p class="note">Select a day and hour to see typical wait (past 4 weeks)</p>
+    <div class="seg tabs" id="tabs" role="group" aria-label="Show">
+      <button type="button" data-tab="wait" aria-pressed="true">Wait for a bus</button>
+      <button type="button" data-tab="ride" aria-pressed="false">Ride across</button>
+    </div>
     <div id="week"></div>
     <div class="days" id="days" role="group" aria-label="Day of the week"></div>
-    <label class="hourpick">Hour <select id="hour"></select></label>
+    <div id="hours"></div>
+    <details class="more" id="more"><summary>More detail</summary><div class="morebody"></div></details>
     <details class="cover" id="cover"><summary></summary><div class="covgrid"></div>
       <p class="note"><span class="key full"></span> complete <span class="key part"></span> partial
       <span class="key miss"></span> missing · ★ public holiday · share of minutes LTA was polled</p></details>
-    <div id="typical"></div>
-    <div class="tabs" id="tabs" role="group" aria-label="Show">
-      <button type="button" data-tab="wait" aria-pressed="true">Waiting at the berth</button>
-      <button type="button" data-tab="ride" aria-pressed="false">Ride across Causeway</button>
-    </div>
-    <div id="panel"></div>
   </section>
 
   <footer>

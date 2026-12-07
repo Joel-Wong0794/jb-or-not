@@ -114,7 +114,7 @@ components:
 
 # Design System: Causeway Bus Times
 
-The V2 page in `web/` (plain HTML, CSS and JS, charts by uPlot). Values in the frontmatter are the dark theme, the default; keys ending `-light` are the light theme. The source of truth is the custom properties at the top of `web/app.css`; keep the two in step.
+The V2 page in `web/` (plain HTML, CSS and JS, no chart library). Values in the frontmatter are the dark theme, the default; keys ending `-light` are the light theme. The source of truth is the custom properties at the top of `web/app.css`; keep the two in step.
 
 ## Overview
 
@@ -239,20 +239,18 @@ Underline tabs: equal width, muted text; selected has ink text, 600 weight and a
 ### Warning line
 A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last day off, red for "data is N min old". Hidden when not needed.
 
-### Charts (uPlot)
-- Median line 2px `accent`; P25–P75 band behind it; best/worst hours and the selected hour as full-height shaded columns; dotted now line with a "now HH:MM" label.
-- Median dots coloured by status band with a 2px surface-coloured ring; median value printed above each point (11px).
-- Today's trips as purple dots with a surface ring.
-- Axes and grid in muted ink / line, 12px, no tick marks. No zoom or drag.
-- Tap tooltip: `tile`, 1px border, 8px radius, 13px, max 240px wide, kept inside the chart.
-- Legend: 12px swatches (3px-tall line swatch for the median).
+### Hour bars (no chart library)
+- One row per hour, 44px tall (a touch target): `HH:00` (muted), a bar, the minutes (right-aligned). Grid 46px / 1fr / 52px. The key sentence repeats under the list, so every colour has its word nearby.
+- Bar 12px tall, 3px radius, in the status colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
+- The picked hour has a 2px ink outline; tapping a row shows its full text underneath.
+- Buses per hour (More detail, Wait) uses the same rows in the neutral `usual` colour, scaled to that day.
 
 ### Heatmap and data calendar
 - Heatmap: 16px-tall cells, 2px radius, in the status colours, with a Quick / Moderate / Slow key; the selected cell has a 2px ink outline.
 - Data calendar: 7-column week grid of square cells: complete = blue fill, partial = diagonal half-fill, missing = dashed outline, no data = tile; today outlined; ★ marks a public holiday.
 
 ### Folded detail
-Native `<details>`: muted 14px summary, at least 32px tall. Used for How to read this, More detail and the data calendar. Charts inside are drawn when the fold opens.
+Native `<details>`: muted 14px summary, at least 32px tall. Used for How to read this, More detail and the data calendar. The detail inside is drawn when the fold opens.
 
 ### Camera images and viewer
 16:9 images, 10px radius, caption underneath in muted 13px; tap opens a full-screen dialog with +, −, Reset and ✕ buttons (dark #222, 44px), pinch, wheel and drag to pan.
