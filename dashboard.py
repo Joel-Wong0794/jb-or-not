@@ -113,6 +113,11 @@ MIN_SPREAD_MIN = 3    # name fastest/slowest hours only if their medians differ 
 HOURS = range(5, 26)  # x axis: 05:00 -> 01:00 (next day)
 QUICK_MAX, SLOW_MIN = 10, 25  # V2 hour strip: ride < 10 min "Quick", 10-25 "Moderate", > 25 "Slow"
 ROUGH_DAYS = 3  # V2: a typical figure from fewer days than this is shown greyed, "rough"
+# V2 strip forecast: expected ride k hours ahead (k = 0: the Now block) = usual + weight * (how far the last hour's
+# rides were from usual). {direction: {group: {k: weight}}}, fitted by analysis/forecast_backtest.py on 9 Oct - 2 Dec
+# (36 test days, walk-forward). Only where it beat the figure shown before: JB -> SG 160/170/170X Now, MAE 4.7 -> 4.2
+# min. Anything not listed keeps the plain figure (950 JB -> SG: live is better; SG -> JB and later hours: no gain).
+FORECAST_WEIGHT = {"jb-sg": {"160/170/170X": {0: 0.57}}}
 COVER_FULL, COVER_PART = 0.95, 0.5  # Data collected strip: a day is complete / partial at these shares of minutes
 
 # Colours (dataviz reference palette). The page script swaps LIGHT -> DARK for dark mode.
@@ -289,6 +294,42 @@ def live_gap(departures, group, now):
     if len(recent) < 2:
         return None
     return {"median": float(recent.diff().dropna().dt.total_seconds().median() / 60), "n": len(recent)}
+
+
+def ride_deviation(trips, plan, direction, group, now):
+    """{'dev', 'n'}: how much slower (+) or faster (-) than usual this group's rides were in the last hour, or None.
+
+    For each trip that reached the alighting stop in the last hour: its ride minus the usual ride (plan median) for its
+    weekday and the hour it left; dev = the median of those differences, so one odd trip barely moves it."""
+    t = trips[trips.ok.astype(bool) & (trips.direction == direction) & (trips.group == group)]
+    t = t[(t.reached_b > now - timedelta(minutes=60)) & (t.reached_b <= now)]
+    p = plan[(plan.direction == direction) & (plan.group == group)].set_index(["weekday", "slot"])["median"]
+    if t.empty or p.empty:
+        return None
+    keys = zip(pd.to_datetime(t.service_day).dt.strftime("%a"), pd.to_datetime(t.left_a).dt.strftime("%H:00"))
+    usual = pd.Series([p.get(k) for k in keys], index=t.index, dtype=float)
+    diff = (t.ride_min - usual).dropna()
+    return {"dev": float(diff.median()), "n": len(diff)} if len(diff) else None
+
+
+def forecast_rides(plan, direction, group, now, dev, weights=None):
+    """{'HH': minutes}: expected ride k hours ahead = usual + weight[k] * dev (dev from ride_deviation).
+
+    Today's deviation fades: the weights (FORECAST_WEIGHT, fitted by analysis/forecast_backtest.py) shrink with k and
+    stop where the backtest found no gain, so later hours keep the plain usual. Hours with no usual or no buses: left out."""
+    weights = FORECAST_WEIGHT.get(direction, {}).get(group, {}) if weights is None else weights
+    if dev is None or not weights:
+        return {}
+    weekday = pd.Timestamp(service_day(now)).strftime("%a")
+    p = plan[(plan.direction == direction) & (plan.group == group) & (plan.weekday == weekday)]
+    usual = dict(zip(p.slot.str[:2], p["median"]))
+    out = {}
+    for k, w in weights.items():
+        x = now.hour + k + (24 if now.hour < SERVICE_DAY_START_HOUR else 0)  # hour on the service-day axis
+        hh = f"{x % 24:02d}"
+        if x in HOURS and hh in usual:
+            out[hh] = max(float(usual[hh]) + w * dev["dev"], 1.0)
+    return out
 
 
 def now_tile(trips, group, now):
@@ -917,6 +958,8 @@ def compute(db_path, now):
     all_trips["special"] = all_trips.service_day.map(special_day)
     # Step 3: typical rides per weekday x hour, and departure times for the gap between buses
     plan, plan_dates = plan_stats(all_trips)
+    # the usual WITHOUT today, for the Now forecast: today's rides are what it compares with the usual (as the backtest)
+    plan_before = plan_stats(all_trips[all_trips.service_day < today])[0]
     # departures: every bus seen leaving onto the Causeway, arrival seen or not (feeds the Waiting tab)
     all_deps = {d: T.find_departures(all_tracks[d], d) for d in DIRECTIONS}
     for dep in all_deps.values():
@@ -931,7 +974,8 @@ def compute(db_path, now):
             "trips14": mine[mine.service_day.isin(days)].reset_index(drop=True),
             "live_deps": all_deps[direction],
             "cover": coverage(runs, direction, plan_days, now)}
-    return {"now": now, "today": today, "days": days, "plan": plan, "plan_dates": plan_dates, "per_dir": per_dir}
+    return {"now": now, "today": today, "days": days, "plan": plan, "plan_dates": plan_dates, "per_dir": per_dir,
+            "plan_before": plan_before}
 
 
 def build(db_path, now):
@@ -1008,11 +1052,14 @@ def group_json(c, direction, group):
     ok = d["trips14"][d["trips14"].ok & (d["trips14"].group == group)]
     dots = ok[ok.service_day == today].sort_values("left_a")
     agg = ok.assign(h=hour_x(ok.left_a).astype(int)).groupby(["service_day", "h"]).ride_min.agg(["median", "size"])
+    dev = ride_deviation(d["trips14"].assign(direction=direction), c["plan_before"], direction, group, now)
     return {
         "name": group_name(group),
         "gap_shown": shown,  # False: the page says "Not enough data yet" instead of a gap chart (as V1)
         "live": {"window": live_window(now).split("–"), "ride": rounded(live_ride(d["trips14"], group, now)),
                  "gap": rounded(live_gap(d["live_deps"], group, now)) if shown else None},
+        # expected ride by hour ('HH': min) where FORECAST_WEIGHT has a weight and the last hour had rides; else {}
+        "forecast": {hh: num(m) for hh, m in forecast_rides(c["plan_before"], direction, group, now, dev).items()},
         "typical": typical,
         "best": {w: s for w in WEEKDAYS if (s := best_slots(c["plan"], direction, w, group))},
         "worst": {w: s for w in WEEKDAYS if (s := best_slots(c["plan"], direction, w, group, "worst"))},

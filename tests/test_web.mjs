@@ -179,6 +179,24 @@ test("strip leads with 'bus every' where the gap is shown, else with the ride", 
   assert.deepEqual(noGap.map(b => b.lead), ["ride", "ride", "ride", "ride"]);  // same lead across a bus's blocks
 });
 
+// ---------- Now forecast (Phase 1): usual adjusted by how the last hour ran ----------
+
+test("Now block shows the expected ride for a bus leaving now, with the last hour as its basis", () => {
+  const g = { ...G, forecast: { "18": 21.6 } };
+  const b = L.stripBlocks(g, { hour: 18, day: "Fri", rules: RULES });
+  assert.deepEqual([b[0].kind, b[0].ride, b[0].gap, b[0].basis, b[0].status.key],
+    ["expected", 21.6, 6, "last hr 22 min", "moderate"]);
+  assert.deepEqual(b.slice(1).map(x => x.kind), ["usual", "usual", "none"]);  // later hours: still the usual
+});
+
+test("Now forecast is ignored when stale or for another hour; live stays where there is none", () => {
+  const g = { ...G, forecast: { "18": 21.6 } };
+  assert.equal(L.stripBlocks(g, { hour: 18, day: "Fri", rules: RULES, stale: true })[0].kind, "usual");
+  assert.equal(L.stripBlocks(g, { hour: 19, day: "Fri", rules: RULES })[0].kind, "live");  // built last hour
+  assert.equal(L.stripBlocks({ ...G, forecast: {} }, { hour: 18, day: "Fri", rules: RULES })[0].kind, "live");
+  assert.equal(L.stripBlocks(G, { hour: 18, day: "Fri", rules: RULES })[0].kind, "live");  // older data.json
+});
+
 test("Typical block for a chosen day and hour: same figures and rules as the strip's usual blocks", () => {
   const t = L.typicalBlock(G, { day: "Fri", hour: "19", rules: RULES });
   const s = L.stripBlocks(G, { hour: 18, day: "Fri", rules: RULES })[1];  // the 19:00 block
