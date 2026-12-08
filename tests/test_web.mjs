@@ -318,3 +318,12 @@ test("picked day and hour follow the clock only while they were 'now'", () => {
   assert.deepEqual(L.followNow({ day: "Fri", hour: "01" }, late, next), { day: "Fri", hour: "05" });
   assert.deepEqual(L.followNow({ day: "Mon", hour: "17" }, null, now), { day: "Mon", hour: "17" });   // first render
 });
+
+test("data address: same folder on the bucket and locally, the bucket's full URL anywhere else (GitHub Pages)", () => {
+  assert.equal(L.dataUrl("storage.googleapis.com"), "data.json");
+  assert.equal(L.dataUrl("localhost"), "data.json");
+  assert.equal(L.dataUrl("127.0.0.1"), "data.json");
+  assert.equal(L.dataUrl(""), "data.json");  // opened as a file
+  assert.equal(L.dataUrl("joel-wong0794.github.io"),
+    "https://storage.googleapis.com/woodlands-checkpoint-bus-dashboard/v2/data.json");
+});

@@ -46,3 +46,25 @@ jobs:
           fetch-depth: 0
       # Fast-forward only: fails rather than rewrite deploy if it somehow moved ahead.
       - run: git push origin HEAD:refs/heads/deploy
+
+  # The page (web/) on GitHub Pages: https://joel-wong0794.github.io/woodlands-checkpoint-bus-study/
+  # Same gate as the VM: only tested commits on main. data.json is not in git; the page fetches it from the
+  # bucket (web/logic.js dataUrl), which the VM keeps uploading every 15 min.
+  pages:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write      # to deploy to Pages
+      id-token: write   # to prove the deploy comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4

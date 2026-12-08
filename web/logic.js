@@ -10,6 +10,13 @@ const SERVICE_DAY_START_HOUR = 3;  // a service day runs 03:00 -> 02:59 (config.
 export const HOURS = Array.from({ length: 21 }, (_, i) => String((5 + i) % 24).padStart(2, "0"));
 export const TABS = ["wait", "ride"];
 
+// Where data.json lives. The VM uploads it next to the page in the bucket, so there (and in a local preview) it
+// is in the same folder. Anywhere else (the page on GitHub Pages) it is fetched from the bucket, which allows
+// that origin through its CORS rule.
+export const BUCKET_DATA = "https://storage.googleapis.com/woodlands-checkpoint-bus-dashboard/v2/data.json";
+export const dataUrl = host =>
+  ["storage.googleapis.com", "localhost", "127.0.0.1", ""].includes(host) ? "data.json" : BUCKET_DATA;
+
 const pad = n => String(n).padStart(2, "0");
 
 // Singapore time from the viewer's clock, whatever their timezone. Before 03:00 counts as the day before
