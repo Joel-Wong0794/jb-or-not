@@ -187,7 +187,7 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 
 ## Layout
 
-A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first.
+A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first. From 1024 px wide (laptops, desktops) the column grows to `max-width: 1080px`; everything inside already scales with the width.
 
 - **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction) → warning lines → **Traffic condition** (live cameras, "Usually <level> at this time on a <weekday>" line, usual traffic fold) → **Bus status** (bus picker, hour strip, How to read this, Plan your day: Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer. A round (?) button floats bottom-right on every screen.
 - **Sticky bar:** the direction toggle stays at the top while scrolling. The bus picker is the first thing in Bus status and pins just under it while that section is on screen (CSS sticky inside the section; its offset is the direction bar's measured height).
