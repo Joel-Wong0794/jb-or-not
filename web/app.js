@@ -467,7 +467,7 @@ function shareButton() {
     const now = nowParts();
     const url = location.origin + location.pathname + (data ? L.formatHash(state, { day: now.day, hour: now.hh }) : "");
     try {
-      if (navigator.share) { await navigator.share({ title: "Causeway bus times", url }); return; }
+      if (navigator.share) { await navigator.share({ title: "JB or Not?", url }); return; }
       await navigator.clipboard.writeText(url);
       btn.textContent = "Copied";
       setTimeout(() => { btn.textContent = "Share"; }, 2000);

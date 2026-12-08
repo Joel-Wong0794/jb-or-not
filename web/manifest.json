@@ -1,6 +1,6 @@
 {
-  "name": "Causeway Bus Times",
-  "short_name": "Causeway Bus",
+  "name": "JB or Not?",
+  "short_name": "JB or Not?",
   "description": "JB ⇄ Singapore checkpoint bus ride times, now and on a typical day.",
   "start_url": "index.html",
   "scope": "./",

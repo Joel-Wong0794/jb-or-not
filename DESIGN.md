@@ -1,5 +1,5 @@
 ---
-name: Causeway Bus Times
+name: JB or Not?
 description: How long the JB ⇄ Singapore checkpoint buses take, right now and on a typical day.
 colors:
   surface: "#1a1a19"
@@ -112,7 +112,7 @@ components:
     padding: "6px 9px"
 ---
 
-# Design System: Causeway Bus Times
+# Design System: JB or Not? (Causeway bus times)
 
 The V2 page in `web/` (plain HTML, CSS and JS, no chart library). Values in the frontmatter are the dark theme, the default; keys ending `-light` are the light theme. The source of truth is the custom properties at the top of `web/app.css`; keep the two in step.
 
