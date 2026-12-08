@@ -20,9 +20,8 @@ The Causeway is one of the busiest land crossings in the world. Many people take
 
 The information that exists doesn't answer the real question:
 
-- **Bus arrival apps break down at the checkpoints.** Buses queue at the berth, so the app says "arriving" while nothing moves.
-- **Map apps give a timetable estimate**, not what is happening on the bridge.
-- **Traffic cameras show a picture.** You have to judge it yourself, and one picture can't tell you whether it is usually better in an hour.
+- **The LTA Traffic cameras show the current situation.** There are not historical record of past situation to get a sense of the traffic patterns.
+- **When should I leave for JB/Singapore?**
 
 So the questions people actually ask have no direct answer: *"Is it jammed right now?"*, *"Will it be better if I leave at 8 instead of 7?"*, *"When is the best time to come back on a Sunday?"*
 
