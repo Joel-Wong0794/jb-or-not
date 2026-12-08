@@ -1,7 +1,7 @@
-"""Figures and numbers for readme/camera_model_report.md, from train.py's results (analysis/out/camera/).
+"""Figures and numbers for the camera model report (local only, methodology/reports/), from train.py's results.
 
 usage: python analysis/camera/report.py <nov_frames_dir> <dec_frames_dir>
-Needs matplotlib (analysis only). Writes readme/camera/*.jpg|png and prints the tables used in the report.
+Needs matplotlib (analysis only). Writes methodology/reports/camera/*.jpg|png and prints the tables used in the report.
 """
 import json
 import sys
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 import camera as K  # noqa: E402
 
-OUT = ROOT / "readme" / "camera"
+OUT = ROOT / "methodology" / "reports" / "camera"  # local only (gitignored)
 RES = ROOT / "analysis" / "out" / "camera"
 NAMES = {"to_johor": "To Johor", "to_woodlands": "To Woodlands"}
 COL = {"to_johor": (52, 152, 219), "to_woodlands": (243, 156, 18)}
