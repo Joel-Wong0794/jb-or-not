@@ -304,21 +304,28 @@ export function sgtClock(nowMs) {
   const t = new Date(nowMs + 8 * 3600e3);
   return { date: t.toISOString().slice(0, 10), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
 }
-// The usual week from the camera (data.camera.week, built by dashboard.camera_week): for one side ("to_johor" or
-// "to_woodlands"), a row per weekday with 144 ten-minute cells from 00:00: { t: "HH:MM", v: level 0-3 or null, n: days }.
-// v is null where fewer than week.min_days readings exist. Returns [] when there is no week yet.
-export const slotTime = i => `${String(Math.floor(i / 6)).padStart(2, "0")}:${i % 6}0`;
+// The usual week from the camera (data.camera.week, built by dashboard.camera_week): the level (0-3) and days for
+// one side ("to_johor" or "to_woodlands"), weekday (calendar day) and hour. A week from before the hourly change
+// has 144 ten-min values a day: an hour is then the middle of its six levels.
+function camHour(s, day, hr) {
+  const lv = s.level[day] || [], dn = s.days[day] || [], per = lv.length / 24 || 1;
+  const v = lv.slice(hr * per, hr * per + per).filter(x => x !== null && x !== undefined).sort((x, y) => x - y);
+  return { v: v.length ? v[Math.floor((v.length - 1) / 2)] : null, n: Math.max(0, ...dn.slice(hr * per, hr * per + per)) };
+}
+// The usual week laid out like the bus grid (weekGrid): a row per weekday, a cell per hour on HOURS (05 -> 01);
+// 00 and 01 are that day's night, so they come from the next calendar day. Cell = { hh, v (level or null), n (days),
+// cls ("lv0".."lv3" or ""), text (tap caption) }. [] when there is no week for that side.
 export function cameraWeek(week, side) {
   const s = week && week[side];
   if (!s) return [];
-  return WEEKDAYS.map(day => ({ day, cells: Array.from({ length: 144 }, (_, i) => ({
-    t: slotTime(i), v: (s.level[day] || [])[i] ?? null, n: (s.days[day] || [])[i] || 0 })) }));
+  return WEEKDAYS.map((day, di) => ({ day, cells: HOURS.map(hh => {
+    const hr = Number(hh), cal = hr < 5 ? WEEKDAYS[(di + 1) % 7] : day, { v, n } = camHour(s, cal, hr);
+    const head = `${DAY_NAMES[day]}, ${hourLabel(hh)}: `;
+    return { hh, v, n, cls: v === null ? "" : `lv${v}`,
+      text: head + (v === null ? "no reading yet" : `usually ${CAM_LEVELS[v]}, from ${plural(n, "day")}`) };
+  }) }));
 }
-export function cameraWeekText(day, c) {
-  if (c.v === null) return `${day} ${c.t} · ${c.n ? `only ${c.n} day${c.n > 1 ? "s" : ""}` : "no readings"}`;
-  return `${day} ${c.t} · usually ${CAM_LEVELS[c.v]} (from ${c.n} day${c.n > 1 ? "s" : ""})`;
-}
-// The usual level for the current Singapore weekday and 10 minutes on one side (from the usual week), for the line
+// The usual level for the current Singapore weekday and hour on one side (from the usual week), for the line
 // under the cameras; null when there is no usual value there yet.
 const DAY_FULL = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday",
   Sun: "Sunday" };
@@ -327,7 +334,7 @@ export function cameraUsualNow(week, side, nowMs) {
   if (!s) return null;
   const { date, min } = sgtClock(nowMs);
   const day = WEEKDAYS[(new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7];
-  const v = (s.level[day] || [])[Math.floor(min / 10)];
-  if (v === null || v === undefined) return null;
+  const { v } = camHour(s, day, Math.floor(min / 60));
+  if (v === null) return null;
   return { label: CAM_LEVELS[v], cls: CAM_CLASS[v] || "none", text: `Usually ${CAM_LEVELS[v]} at this time on a ${DAY_FULL[day]}` };
 }

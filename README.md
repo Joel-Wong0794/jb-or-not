@@ -19,7 +19,7 @@ Made for phones. Add it to your home screen and it opens like an app. Updated ev
 | Section | What it tells you |
 | --- | --- |
 | **Traffic condition** | LTA's Causeway cameras, with the traffic in your direction rated **Clear / Moderate / Busy / Jammed** on the picture, and how busy it usually is at this time on this weekday |
-| **Usual traffic, the whole week** | The camera's usual level for every weekday and 10 minutes |
+| **Usual traffic, the whole week** | The camera's usual level for every weekday and hour, laid out like the bus grid |
 | **Bus status** | Pick your bus (160 / 170 / 170X or 950), then the sections below |
 | **Now and next 3 hours** | How often a bus leaves and how long the ride takes, now and for the next three hours |
 | **Plan your day** | A typical week at a glance (weekday × hour you leave), then any day hour by hour: pick *Wait for a bus* or *Ride across* |
