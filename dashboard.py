@@ -35,7 +35,7 @@ DB_PATH = ROOT / "data" / "causeway.db"
 OUT = ROOT / "dashboard.html"
 OUT_JSON = ROOT / "data.json"  # V2: the data behind the V2 page (web/), uploaded next to it
 CAMERA_MAX_AGE_MIN = 30  # the latest camera rating (camera.py, every 10 min) counts as "now" up to this age
-CAMERA_WEEK_DAYS = 14  # whole-week camera view: the usual level per weekday x 10-min slot over this many days
+CAMERA_WEEK_DAYS = 14  # whole-week camera view: the usual level per weekday x hour over this many days
 CAMERA_WEEK_MIN = 1  # ...shown only when at least this many of those days have a rating for the slot
 CAMERA_LEVELS = ("Clear", "Moderate", "Busy", "Jammed")  # camera.LEVELS (not imported: camera.py needs Pillow)
 SCHEMA_VERSION = 1  # data.json format; raise it when a field changes meaning or is removed
@@ -1113,9 +1113,10 @@ def camera_json(db_path, now):
 
 
 def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
-    """The whole-week camera view: for each direction, weekday and 10-min slot (00:00-23:50, calendar day), the
-    median camera score over the last `days` days before today, as a level 0-3 (None with fewer than
-    CAMERA_WEEK_MIN days), and how many days it is from. Public holidays, their eves and last days off are left
+    """The whole-week camera view: for each direction, weekday and hour (00-23, calendar day), the median of every
+    camera score in that hour over the last `days` days before today, as a level 0-3 (None with fewer than
+    CAMERA_WEEK_MIN days), and how many days it is from. Hourly, not per 10 min: ~12 readings a square instead
+    of ~2, so one odd picture can't flip a colour, and it matches the hourly bus grid. Public holidays, their eves and last days off are left
     out, as for the bus figures. None before there is any rating."""
     first = (now - timedelta(days=days)).date()
     try:
@@ -1132,15 +1133,14 @@ def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
     df["date"] = df.slot.str[:10]
     df = df[~df.date.map(lambda d: C.is_special(d))]
     df["wd"] = pd.to_datetime(df.date).dt.strftime("%a")
-    df["hm"] = df.slot.str[11:16]
-    slots = [f"{h:02d}:{m:02d}" for h in range(24) for m in range(0, 60, 10)]
+    df["hr"] = df.slot.str[11:13].astype(int)
     out = {"from": str(first), "to": str(now.date() - timedelta(days=1)), "min_days": CAMERA_WEEK_MIN}
     for side in ("to_johor", "to_woodlands"):
-        g = df.dropna(subset=[side]).groupby(["wd", "hm"])[side].agg(["median", "count"])
+        g = df.dropna(subset=[side]).groupby(["wd", "hr"]).agg(median=(side, "median"), count=("date", "nunique"))
         lv, n = {}, {}
         for wd in WEEKDAYS:
-            med = [g.loc[(wd, hm), "median"] if (wd, hm) in g.index else None for hm in slots]
-            cnt = [int(g.loc[(wd, hm), "count"]) if (wd, hm) in g.index else 0 for hm in slots]
+            med = [g.loc[(wd, hr), "median"] if (wd, hr) in g.index else None for hr in range(24)]
+            cnt = [int(g.loc[(wd, hr), "count"]) if (wd, hr) in g.index else 0 for hr in range(24)]
             lv[wd] = [camera_level(m) if k >= CAMERA_WEEK_MIN else None for m, k in zip(med, cnt)]
             n[wd] = cnt
         out[side] = {"level": lv, "days": n}
