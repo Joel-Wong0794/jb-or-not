@@ -381,7 +381,7 @@ function renderCamRating() {
     ...(week.length ? [h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." })] : []));
 }
 // the usual week for one side, drawn like the bus grid (The whole week): a row per weekday, a square per hour
-// (05 -> 01), coloured by the usual level (past 2 weeks, holidays out); the current hour is outlined.
+// (05 -> 01), coloured by the usual level (past 2 weeks, holidays in); the current hour is outlined.
 // Tap a square for its hour and level.
 function camWeek(week, side) {
   const rows = L.cameraWeek(week, side.key);

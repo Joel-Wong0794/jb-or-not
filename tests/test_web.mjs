@@ -308,6 +308,16 @@ test("cameraWeek: 7 rows on the bus grid's hours (05-01, after midnight from the
   assert.deepEqual(L.cameraWeek(null, "to_johor"), []);
   assert.deepEqual(L.cameraWeek({ to_johor: { level, days } }, "to_woodlands"), []);
 });
+test("cameraWeek: a square with a public holiday in it says so", () => {
+  const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(null)]));
+  const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(0)]));
+  level.Fri[9] = 2; days.Fri[9] = 2; level.Fri[10] = 1; days.Fri[10] = 1;
+  const holiday = { Fri: Array(24).fill(null) };
+  holiday.Fri[9] = "Christmas Day (25 Dec)";
+  const cells = L.cameraWeek({ to_johor: { level, days, holiday } }, "to_johor")[4].cells;
+  assert.equal(cells[L.HOURS.indexOf("09")].text, "Friday, 09:00–10:00: usually Busy, from 2 days, incl. Christmas Day (25 Dec)");
+  assert.equal(cells[L.HOURS.indexOf("10")].text, "Friday, 10:00–11:00: usually Moderate, from 1 day");
+});
 test("cameraWeek: an older 10-min week (144 per day) is read per hour too", () => {
   const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
   const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(0)]));
