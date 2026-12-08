@@ -236,7 +236,7 @@ function heatmapParts(page, g) {
     c.classList.add("sel");
     cap.textContent = c.dataset.t;
   });
-  return [h("h3", { text: TITLES.heat }),
+  return [h("h4", { text: TITLES.heat }),
     h("p", { class: "note", text: "Ride across the Causeway, by day and hour · ★ public holiday" }),
     ...(hm.days.length ? [grid, heatKey(), cap] : [h("p", { class: "note", text: "No trips measured yet." })])];
 }
@@ -271,7 +271,7 @@ function renderWeek(g) {
     if (c) setState({ day: c.dataset.wd, hour: c.dataset.wh });
   });
   const any = rows.some(r => r.cells.some(c => c.value !== null));
-  $("#week").replaceChildren(h("h3", { text: "The whole week" }),
+  $("#week").replaceChildren(h("h4", { text: "The whole week" }),
     h("p", { class: "note", text: `Usual ${what}: a typical week, past 4 weeks · tap a square` }),
     ...(any ? [grid, h("p", { class: "axis", text: "Hour you leave (24-h clock) →" }), heatKey(kind)]
       : [h("p", { class: "note", text: "Not enough data yet." })]));
@@ -296,7 +296,7 @@ function renderHours(page, g) {
     h("span", { class: ["hh", labelled(r.hh) && "lab"].filter(Boolean).join(" "),
       text: r.hh }))));
   const axis = h("p", { class: "axis across", text: "Hour you leave (24-h clock) →" });
-  $("#hours").replaceChildren(...[h("h3", { text: `${L.DAY_NAMES[day]}, hour by hour` }),
+  $("#hours").replaceChildren(...[h("h4", { text: `${L.DAY_NAMES[day]}, hour by hour` }),
     h("p", { class: "note", text: kind === "gap" ? `Minutes between buses at the ${page.berth} berth`
       : "Minutes across the Causeway" }),
     ...(d.any ? [list, axis, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })]),
@@ -367,6 +367,9 @@ function renderCamRating() {
       lab.textContent = `${r.name}: ${r.label} · ${cam.latest.taken_at.slice(11, 16)}`;
     }
   }
+  const usual = L.cameraUsualNow(cam && cam.week, side.key, Date.now()), line = $("#camusual");
+  line.hidden = !usual;
+  if (usual) line.replaceChildren(h("span", { class: `camdot ${usual.cls}` }), usual.text);
   const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
   fold.hidden = !week.length;
   if (!fold.dataset.ready) {  // first render: restore the fold, then remember each open / close
@@ -538,6 +541,8 @@ function aboutButton() {
 themeButton();
 shareButton();
 aboutButton();
+// the bus picker pins just under the direction bar while Bus status is on screen: track that bar's height
+{ const bar = $("#bar"); new ResizeObserver(() => document.documentElement.style.setProperty("--barh", `${bar.offsetHeight}px`)).observe(bar); }
 lightbox();
 load();
 setInterval(load, 60000);  // a new data.json is uploaded every 15 min; checking every minute keeps "now" fresh

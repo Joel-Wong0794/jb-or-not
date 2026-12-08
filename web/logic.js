@@ -318,3 +318,16 @@ export function cameraWeekText(day, c) {
   if (c.v === null) return `${day} ${c.t} · ${c.n ? `only ${c.n} day${c.n > 1 ? "s" : ""}` : "no readings"}`;
   return `${day} ${c.t} · usually ${CAM_LEVELS[c.v]} (from ${c.n} day${c.n > 1 ? "s" : ""})`;
 }
+// The usual level for the current Singapore weekday and 10 minutes on one side (from the usual week), for the line
+// under the cameras; null when there is no usual value there yet.
+const DAY_FULL = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday",
+  Sun: "Sunday" };
+export function cameraUsualNow(week, side, nowMs) {
+  const s = week && week[side];
+  if (!s) return null;
+  const { date, min } = sgtClock(nowMs);
+  const day = WEEKDAYS[(new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7];
+  const v = (s.level[day] || [])[Math.floor(min / 10)];
+  if (v === null || v === undefined) return null;
+  return { label: CAM_LEVELS[v], cls: CAM_CLASS[v] || "none", text: `Usually ${CAM_LEVELS[v]} at this time on a ${DAY_FULL[day]}` };
+}

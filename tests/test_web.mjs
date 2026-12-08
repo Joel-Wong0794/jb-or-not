@@ -327,3 +327,15 @@ test("data address: same folder on the bucket and locally, the bucket's full URL
   assert.equal(L.dataUrl("joel-wong0794.github.io"),
     "https://storage.googleapis.com/woodlands-checkpoint-bus-dashboard/v2/data.json");
 });
+test("cameraUsualNow: the usual level for this weekday and 10 min, or null", () => {
+  const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
+  const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(0)]));
+  level.Mon[87] = 2; days.Mon[87] = 2;
+  const week = { min_days: 1, to_woodlands: { level, days } };
+  const mon1434 = Date.parse("2026-12-07T06:34:00Z");  // Mon 14:34 SGT -> slot 87 (14:30)
+  assert.deepEqual(L.cameraUsualNow(week, "to_woodlands", mon1434),
+    { label: "Busy", cls: "moderate", text: "Usually Busy at this time on a Monday" });
+  assert.equal(L.cameraUsualNow(week, "to_woodlands", mon1434 + 10 * 60000), null);  // 14:44: no usual
+  assert.equal(L.cameraUsualNow(week, "to_johor", mon1434), null);
+  assert.equal(L.cameraUsualNow(null, "to_woodlands", mon1434), null);
+});
