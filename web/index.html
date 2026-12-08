@@ -30,25 +30,30 @@
     </div>
   </header>
 
-  <div class="bar">
+  <div class="bar" id="bar">
     <div class="seg dirs" id="dirs" role="group" aria-label="Direction"></div>
-    <div class="seg grps" id="grps" role="group" aria-label="Bus"></div>
   </div>
   <p class="msg" id="msg" hidden></p>
 
   <p class="warn stale" id="stale" role="status" hidden></p>
   <p class="warn" id="warn" role="status" hidden></p>
 
-  <section aria-labelledby="cams-h">
-    <h2 id="cams-h">Live cameras</h2>
+  <section class="block" aria-labelledby="traffic-h">
+    <h2 id="traffic-h">Traffic condition</h2>
+    <h3 id="cams-h">Live cameras</h3>
     <div class="cams" id="cams"></div>
+    <p class="camusual" id="camusual" hidden></p>
     <p class="note">Cameras: LTA, via data.gov.sg · tap to enlarge</p>
     <details class="camfold" id="camfold" hidden><summary>Usual traffic, the whole week</summary>
       <div id="camrate"></div></details>
   </section>
 
-  <section aria-labelledby="strip-h">
-    <h2 id="strip-h" class="striph">Now and next 3 hours</h2>
+  <section class="block" id="bus" aria-labelledby="bus-h">
+    <h2 id="bus-h">Bus status</h2>
+    <div class="bar bar2">
+      <div class="seg grps" id="grps" role="group" aria-label="Bus"></div>
+    </div>
+    <h3 id="strip-h" class="striph">Now and next 3 hours</h3>
     <div class="strip" id="strip"></div>
     <details class="howto"><summary>How to read this</summary>
       <ul class="note">
@@ -62,10 +67,9 @@
         <li>Tap an hour to see it in Plan your day.</li>
       </ul>
     </details>
-  </section>
 
-  <section id="plan" aria-labelledby="plan-h">
-    <h2 id="plan-h">Plan your day</h2>
+    <div id="plan" role="group" aria-labelledby="plan-h">
+    <h3 id="plan-h">Plan your day</h3>
     <div class="seg tabs" id="tabs" role="group" aria-label="Show">
       <button type="button" data-tab="wait" aria-pressed="true">Wait for a bus</button>
       <button type="button" data-tab="ride" aria-pressed="false">Ride across</button>
@@ -77,6 +81,7 @@
     <details class="cover" id="cover"><summary></summary><div class="covgrid"></div>
       <p class="note"><span class="key full"></span> complete <span class="key part"></span> partial
       <span class="key miss"></span> missing · ★ public holiday · share of minutes LTA was polled</p></details>
+    </div>
   </section>
 
   <footer>

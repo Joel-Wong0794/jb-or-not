@@ -9,7 +9,7 @@
 Made for phones. Add it to your home screen and it opens like an app. Updated every 15 minutes.
 
 <p>
-<img src="readme/page/top.jpg" alt="Top of the page: direction and bus, then the live Causeway camera rated Busy" width="280">
+<img src="readme/page/top.jpg" alt="Top of the page: direction, then Traffic condition with the live Causeway camera rated Jammed" width="280">
 &nbsp;
 <img src="readme/page/plan.jpg" alt="Plan your day: a typical week as a grid, then Tuesday hour by hour" width="280">
 </p>
@@ -18,10 +18,11 @@ Made for phones. Add it to your home screen and it opens like an app. Updated ev
 
 | Section | What it tells you |
 | --- | --- |
-| **Live cameras** | LTA's Causeway cameras, with the traffic in your direction rated **Clear / Moderate / Busy / Jammed** on the picture |
+| **Traffic condition** | LTA's Causeway cameras, with the traffic in your direction rated **Clear / Moderate / Busy / Jammed** on the picture, and how busy it usually is at this time on this weekday |
+| **Usual traffic, the whole week** | The camera's usual level for every weekday and 10 minutes |
+| **Bus status** | Pick your bus (160 / 170 / 170X or 950), then the sections below |
 | **Now and next 3 hours** | How often a bus leaves and how long the ride takes, now and for the next three hours |
 | **Plan your day** | A typical week at a glance (weekday × hour you leave), then any day hour by hour: pick *Wait for a bus* or *Ride across* |
-| **Usual traffic, the whole week** | The camera's usual level for every weekday and 10 minutes |
 
 Colours compare each hour with a usual hour of the same weekday (*More often / Usual / Less often*, *Quicker / Usual / Slower*), and every colour comes with a word. Each figure says how many days it is based on.
 

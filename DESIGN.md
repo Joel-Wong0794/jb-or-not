@@ -189,8 +189,10 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 
 A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first.
 
-- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction, bus) → warning lines → live cameras (+ usual traffic fold) → hour strip → How to read this → Plan your day (Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer. A round (?) button floats bottom-right on every screen.
-- **Sticky bar:** direction and bus toggles stay at the top while scrolling.
+- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction) → warning lines → **Traffic condition** (live cameras, "Usually <level> at this time on a <weekday>" line, usual traffic fold) → **Bus status** (bus picker, hour strip, How to read this, Plan your day: Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer. A round (?) button floats bottom-right on every screen.
+- **Sticky bar:** the direction toggle stays at the top while scrolling. The bus picker is the first thing in Bus status and pins just under it while that section is on screen (CSS sticky inside the section; its offset is the direction bar's measured height).
+- **Headings:** the two blocks are `h2` at 22px in white on a solid **blue** band (`secband` #3a5a80 slate blue, both themes; white text 7.1:1) running edge to edge across the screen, text lined up with the content. Same blue for both blocks; blue is not a status colour; Live cameras, Now and next 3 hours and Plan your day are `h3` at 18px; titles inside Plan your day are `h4` at 15px in `ink2`.
+- **Usual-now line:** under the cameras, bold, a 12px dot in the level colour (Clear and Moderate green, Busy amber, Jammed red) plus the word. Hidden when the usual week has no value for this weekday and 10 minutes.
 - **Hour strip:** 4 equal columns (`repeat(4, minmax(0, 1fr))`, 6px gap), about 81px each at 375px. Now + the next 3 hours.
 - **Day buttons:** 7 equal columns, 4px gap.
 - **Cameras:** auto-fit columns of at least 260px (one column on a phone, two on wider screens).
