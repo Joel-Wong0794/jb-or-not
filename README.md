@@ -1,10 +1,10 @@
 # Causeway Bus Times
 
-[![CI/CD](https://github.com/Joel-Wong0794/woodlands-checkpoint-bus-study/actions/workflows/ci.yml/badge.svg)](https://github.com/Joel-Wong0794/woodlands-checkpoint-bus-study/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/Joel-Wong0794/jb-or-not/actions/workflows/ci.yml/badge.svg)](https://github.com/Joel-Wong0794/jb-or-not/actions/workflows/ci.yml)
 
 **When is the best time to take the bus across the Johor–Singapore Causeway?** This page answers it from real measurements: how long you'll wait for a bus, how long the ride takes, and how busy the bridge is, right now and on a typical day.
 
-### 👉 [Open the live page](https://joel-wong0794.github.io/woodlands-checkpoint-bus-study/)
+### 👉 [Open the live page](https://joel-wong0794.github.io/jb-or-not/)
 
 Made for phones. Add it to your home screen and it opens like an app. Updated every 15 minutes.
 
