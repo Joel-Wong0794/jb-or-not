@@ -3,7 +3,7 @@
 // textContent / text nodes (never innerHTML), so nothing in the data can turn into markup.
 import * as L from "./logic.js";
 
-const DATA_URL = "data.json";
+const DATA_URL = L.dataUrl(location.hostname);  // same folder, or the bucket from GitHub Pages
 const SCHEMA = 1;  // dashboard.SCHEMA_VERSION this page understands
 const CAMERA_API = "https://api.data.gov.sg/v1/transport/traffic-images";
 const DEFAULT_DIR = "sg-jb";  // as V1: the day starts by going to JB

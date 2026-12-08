@@ -1,10 +1,10 @@
 # Causeway Bus Times
 
-[![CI/CD](https://github.com/Joel-Wong0794/woodlands-checkpoint-bus-study/actions/workflows/ci.yml/badge.svg)](https://github.com/Joel-Wong0794/woodlands-checkpoint-bus-study/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/Joel-Wong0794/jb-or-not/actions/workflows/ci.yml/badge.svg)](https://github.com/Joel-Wong0794/jb-or-not/actions/workflows/ci.yml)
 
 **When is the best time to take the bus across the Johor–Singapore Causeway?** This page answers it from real measurements: how long you'll wait for a bus, how long the ride takes, and how busy the bridge is, right now and on a typical day.
 
-### 👉 [Open the live page](https://storage.googleapis.com/woodlands-checkpoint-bus-dashboard/v2/index.html)
+### 👉 [Open the live page](https://joel-wong0794.github.io/jb-or-not/)
 
 Made for phones. Add it to your home screen and it opens like an app. Updated every 15 minutes.
 
@@ -75,9 +75,9 @@ LTA camera 2701 (data.gov.sg) ──▶ camera.py (every 10 min) ──▶ SQLit
                               dashboard.py + trips.py ──▶ data.json (and the V1 page)
                                                  │
                                                  ▼
-                        Cloud Storage (public bucket) ──▶ phone browser
-                                      ▲                   (web/ page fetches data.json)
-                        web/ (the page) ┘ synced by cron
+                        Cloud Storage (public bucket) ──data.json──┐
+                                                                   ▼
+GitHub (main, tests pass) ──▶ GitHub Pages: web/ (the page) ──▶ phone browser
 ```
 
 | Part | What it does |
@@ -87,8 +87,8 @@ LTA camera 2701 (data.gov.sg) ──▶ camera.py (every 10 min) ──▶ SQLit
 | `trips.py` | Pure functions: GPS positions → bus tracks → rides and departures |
 | `camera.py` | Rates the camera picture of each 10-minute mark, filling missed slots from data.gov.sg's past images. Training and checks in `analysis/camera/` |
 | `calendar_flags.py` | Singapore and Johor public holidays (`holidays` package) |
-| `dashboard.py` | Every 15 min: computes everything once and writes `data.json` |
-| `web/` | The page: plain HTML, CSS and JavaScript, with no framework, no build step and no chart library. All maths stays in tested Python. Its look is written down in [`DESIGN.md`](DESIGN.md) |
+| `dashboard.py` | Every 15 min: computes everything once and writes `data.json` to the public bucket |
+| `web/` | The page, published on GitHub Pages by CI after the tests pass: plain HTML, CSS and JavaScript, with no framework, no build step and no chart library. All maths stays in tested Python. Its look is written down in [`DESIGN.md`](DESIGN.md) |
 | Weekly backup | Database copied to a private bucket every Sunday, kept for 30 days |
 | `quality_app.py` | Local Streamlit app to inspect data quality from a database snapshot |
 
