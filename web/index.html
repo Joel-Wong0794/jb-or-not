@@ -85,6 +85,25 @@
   </footer>
 </main>
 
+<button type="button" class="aboutbtn" id="aboutbtn" aria-haspopup="dialog" aria-label="About this page">?</button>
+<dialog class="about" id="about" aria-labelledby="about-h">
+  <h2 id="about-h">About this page</h2>
+  <p>Live and typical times for the buses across the Johor–Singapore Causeway: 160, 170, 170X and 950,
+    both directions.</p>
+  <ul>
+    <li><b>Measured, not timetabled.</b> LTA's live bus GPS is read every minute and each bus is timed from
+      checkpoint to checkpoint.</li>
+    <li><b>Typical</b> = the median for that weekday and hour over the past 4 weeks, public holidays left out.</li>
+    <li><b>Traffic</b>: LTA's Causeway camera, rated Clear to Jammed for each direction every 10 min by a small
+      model.</li>
+    <li>Bus ride only: immigration queues are not included.</li>
+  </ul>
+  <p class="note">An independent project, not from LTA or the bus operators.</p>
+  <p><a href="https://github.com/Joel-Wong0794/woodlands-checkpoint-bus-study" target="_blank" rel="noopener">How
+    it works, on GitHub</a></p>
+  <button type="button" class="themebtn close" id="aboutclose">Close</button>
+</dialog>
+
 <dialog class="lb" aria-label="Camera image">
   <div class="cap"></div><button type="button" class="close" aria-label="Close">✕</button>
   <div class="stage"><img alt=""></div>

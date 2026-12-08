@@ -189,7 +189,7 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 
 A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first.
 
-- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction, bus) → warning lines → live cameras (+ usual traffic fold) → hour strip → How to read this → Plan your day (Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer.
+- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction, bus) → warning lines → live cameras (+ usual traffic fold) → hour strip → How to read this → Plan your day (Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer. A round (?) button floats bottom-right on every screen.
 - **Sticky bar:** direction and bus toggles stay at the top while scrolling.
 - **Hour strip:** 4 equal columns (`repeat(4, minmax(0, 1fr))`, 6px gap), about 81px each at 375px. Now + the next 3 hours.
 - **Day buttons:** 7 equal columns, 4px gap.
@@ -200,7 +200,7 @@ A single column, `max-width: 760px`, centred, 16px side padding, built for 375 p
 
 ## Elevation & Depth
 
-Flat. Depth is tonal only: the page is `surface`, anything you can read or tap sits on `tile`, separated by `line` borders where needed. No `box-shadow` anywhere. The camera viewer is the one overlay: a full-screen dialog on 50% black, so the page shows through.
+Flat. Depth is tonal only: the page is `surface`, anything you can read or tap sits on `tile`, separated by `line` borders where needed. No `box-shadow` anywhere. The camera viewer is one overlay: a full-screen dialog on 50% black, so the page shows through. The About sheet is the other: a `surface` card with a `line` border on 55% black.
 
 ### Named Rules
 **The Flat Board Rule.** No shadows, gradients or glows. The only gradient is the diagonal half-fill that marks a partly collected day in the data calendar.
@@ -251,6 +251,9 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 
 ### Folded detail
 Native `<details>`: muted 14px summary, at least 32px tall. Used for How to read this, More detail and the data calendar. The detail inside is drawn when the fold opens.
+
+### About button and sheet
+A 48px round button, `ink` fill with `surface` "?" (the inverse of the page, so it stands out without a shadow), fixed 16px from the bottom-right corner (clear of the phone's safe area). The page keeps 88px free at the bottom so it never hides the last line. It opens a short sheet (max 440px wide, 14px radius): what the page is, how it is measured, that it is independent of LTA, and a link to GitHub. Close button, Esc or a tap outside closes it.
 
 ### Camera images and viewer
 16:9 images, 10px radius, caption underneath in muted 13px. The Causeway picture carries the camera reading for the picked direction as a label (top-left, white 14px / 650 on 72% black, 4px left stripe in the level colour, word and rating time always shown, e.g. "To Woodlands: Jammed · 22:26"). The usual traffic week sits in a fold under the cameras, closed by default and remembered. Tap opens a full-screen dialog with +, −, Reset and ✕ buttons (dark #222, 44px), pinch, wheel and drag to pan.

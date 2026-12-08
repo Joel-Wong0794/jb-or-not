@@ -524,8 +524,20 @@ window.addEventListener("hashchange", () => {
   render();
 });
 
+// about: the floating (?) opens a short description; Close, Esc or a tap outside shuts it
+function aboutButton() {
+  const d = $("#about");
+  $("#aboutbtn").addEventListener("click", () => d.showModal());
+  $("#aboutclose").addEventListener("click", () => d.close());
+  d.addEventListener("click", e => {  // the backdrop counts as the dialog itself: close only outside its box
+    const r = d.getBoundingClientRect();
+    if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+  });
+}
+
 themeButton();
 shareButton();
+aboutButton();
 lightbox();
 load();
 setInterval(load, 60000);  // a new data.json is uploaded every 15 min; checking every minute keeps "now" fresh

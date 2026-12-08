@@ -204,6 +204,21 @@ dialog.lb::backdrop { background: transparent; }
 .lb button { min-width: 48px; min-height: 44px; border-radius: 8px; border: 1px solid #555; background: #222;
   color: #fff; font-size: 16px; }
 
+/* about: a round (?) button floating bottom-right, opening a short sheet */
+body { padding-bottom: 88px; }
+.aboutbtn { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 6; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--ink);
+  color: var(--surface); font-size: 22px; font-weight: 700; line-height: 1; }
+dialog.about { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto;
+  border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px 16px; background: var(--surface);
+  color: var(--ink); font-size: 15px; }
+dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
+.about h2 { margin: 14px 0 6px; }
+.about ul { padding-left: 18px; margin: 8px 0; }
+.about li { margin: 6px 0; }
+.about a { color: var(--accent); }
+.about .close { width: 100%; margin-top: 8px; color: var(--ink); }
+
 footer { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--line); }
 
 /* camera: the usual week, a cell per 10 min (144 per row) */
