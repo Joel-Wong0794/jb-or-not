@@ -314,15 +314,17 @@ function camHour(s, day, hr) {
 }
 // The usual week laid out like the bus grid (weekGrid): a row per weekday, a cell per hour on HOURS (05 -> 01);
 // 00 and 01 are that day's night, so they come from the next calendar day. Cell = { hh, v (level or null), n (days),
-// cls ("lv0".."lv3" or ""), text (tap caption) }. [] when there is no week for that side.
+// cls ("lv0".."lv3" or ""), text (tap caption, naming a public holiday counted in it) }. [] when there is no week
+// for that side.
 export function cameraWeek(week, side) {
   const s = week && week[side];
   if (!s) return [];
   return WEEKDAYS.map((day, di) => ({ day, cells: HOURS.map(hh => {
     const hr = Number(hh), cal = hr < 5 ? WEEKDAYS[(di + 1) % 7] : day, { v, n } = camHour(s, cal, hr);
-    const head = `${DAY_NAMES[day]}, ${hourLabel(hh)}: `;
+    const head = `${DAY_NAMES[day]}, ${hourLabel(hh)}: `, hol = ((s.holiday || {})[cal] || [])[hr];
     return { hh, v, n, cls: v === null ? "" : `lv${v}`,
-      text: head + (v === null ? "no reading yet" : `usually ${CAM_LEVELS[v]}, from ${plural(n, "day")}`) };
+      text: head + (v === null ? "no reading yet"
+        : `usually ${CAM_LEVELS[v]}, from ${plural(n, "day")}${hol ? `, incl. ${hol}` : ""}`) };
   }) }));
 }
 // The usual level for the current Singapore weekday and hour on one side (from the usual week), for the line

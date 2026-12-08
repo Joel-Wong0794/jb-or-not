@@ -1116,8 +1116,9 @@ def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
     """The whole-week camera view: for each direction, weekday and hour (00-23, calendar day), the median of every
     camera score in that hour over the last `days` days before today, as a level 0-3 (None with fewer than
     CAMERA_WEEK_MIN days), and how many days it is from. Hourly, not per 10 min: ~12 readings a square instead
-    of ~2, so one odd picture can't flip a colour, and it matches the hourly bus grid. Public holidays, their eves and last days off are left
-    out, as for the bus figures. None before there is any rating."""
+    of ~2, so one odd picture can't flip a colour, and it matches the hourly bus grid. Every day counts, public
+    holidays included (it is what the road did in the last two weeks); `holiday` names, per weekday and hour, a
+    public holiday that is in that square, for the tap caption. None before there is any rating."""
     first = (now - timedelta(days=days)).date()
     try:
         con = sqlite3.connect(db_path, timeout=30)
@@ -1131,7 +1132,11 @@ def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
     if df.empty:
         return None
     df["date"] = df.slot.str[:10]
-    df = df[~df.date.map(lambda d: C.is_special(d))]
+    def ph_name(d):  # "Christmas Day (25 Dec)" on a public holiday (Singapore or Johor), else None
+        f, t = C.day_flags(d), pd.Timestamp(d)
+        return f"{f['names'][0]} ({t.day} {t:%b})" if f["sg_ph"] or f["my_ph"] else None
+    hol_of = {d: ph_name(d) for d in df.date.unique()}
+    df["hol"] = df.date.map(hol_of)
     df["wd"] = pd.to_datetime(df.date).dt.strftime("%a")
     df["hr"] = df.slot.str[11:13].astype(int)
     out = {"from": str(first), "to": str(now.date() - timedelta(days=1)), "min_days": CAMERA_WEEK_MIN}
@@ -1143,7 +1148,10 @@ def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
             cnt = [int(g.loc[(wd, hr), "count"]) if (wd, hr) in g.index else 0 for hr in range(24)]
             lv[wd] = [camera_level(m) if k >= CAMERA_WEEK_MIN else None for m, k in zip(med, cnt)]
             n[wd] = cnt
-        out[side] = {"level": lv, "days": n}
+        hol = {}
+        for (wd, hr), names_ in df.dropna(subset=[side, "hol"]).groupby(["wd", "hr"]).hol:
+            hol.setdefault(wd, [None] * 24)[hr] = ", ".join(sorted(set(names_)))
+        out[side] = {"level": lv, "days": n, "holiday": hol}
     return out
 
 

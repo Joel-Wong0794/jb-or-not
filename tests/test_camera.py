@@ -157,6 +157,20 @@ def test_camera_week_median_per_weekday_and_hour(tmp_path):
     assert D.camera_week(tmp_path / "none.db", datetime(2026, 12, 7)) is None  # no table yet
 
 
+def test_camera_week_keeps_holidays_and_names_them(tmp_path):
+    rows = [(f"{d} 09:{m:02d}:00", f"{d} 09:{m:02d}:00", 0.8, j, j, None)
+            for d, j in (("2026-12-25", 3.0), ("2026-12-18", 0.0), ("2026-12-24", 2.0)) for m in (0, 10)]
+    w = D.camera_week(_db(tmp_path, rows), datetime(2026, 12, 28, 14, 0))
+    s = w["to_johor"]
+    # Christmas Day (Fri) and its eve (Thu) are counted like any other day
+    assert s["days"]["Fri"][9] == 2 and s["level"]["Fri"][9] in (1, 2)
+    assert s["days"]["Thu"][9] == 1 and s["level"]["Thu"][9] == 2
+    # and the public holiday is named for the hours it is in (eves are not public holidays)
+    assert s["holiday"]["Fri"][9] == "Christmas Day (25 Dec)" and s["holiday"]["Fri"][10] is None
+    assert "Thu" not in s["holiday"]
+    json.dumps(w, allow_nan=False)
+
+
 def test_calibrate_puts_owner_cut_points_on_level_boundaries():
     cuts = [1.0, 1.4, 2.0]  # the owner's Clear | Moderate | Busy | Jammed boundaries on the raw score
     assert [K.calibrate(e, cuts) for e in (0, 1.0, 1.4, 2.0, 3)] == pytest.approx([0, 0.5, 1.5, 2.5, 3])
