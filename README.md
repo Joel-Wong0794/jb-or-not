@@ -62,9 +62,9 @@ LTA's camera 2701 looks along the Causeway. Every 10 minutes the VM rates both c
 
 - each carriageway is cut out of the picture and straightened into a strip;
 - along the strip it measures edges, colour, headlights and tail lights against the empty road;
-- a small logistic-regression model, trained on 400 hand-rated frames, turns those numbers into a level.
+- a small logistic-regression model, trained on 678 hand-rated frames and set to the project owner's sense of Clear to Jammed, turns those numbers into a level.
 
-On days it never saw, it matches the hand rating exactly 62–70% of the time and is within one level 98% of the time. The "to Woodlands" level tracks the measured JB → Singapore bus ride: a median of 2.8 min in Clear hours and 15.5 min in Jammed ones. It needs no GPU and no paid API: the model is 34 KB of numbers, scored with numpy. Details and sample images: [camera model report](readme/camera_model_report.md).
+On days it never saw, it matches the owner's rating exactly 74% of the time towards Woodlands (99% within one level) and 55% towards Johor (93%), where queued lorries are the main disagreement. The "to Woodlands" level tracks the measured JB → Singapore bus ride: a median of 3.0 min in Clear hours and 16.0 min in Jammed ones. It needs no GPU and no paid API: the model is 34 KB of numbers, scored with numpy. Details and sample images: [camera model report](readme/camera_model_report.md).
 
 ## Architecture
 

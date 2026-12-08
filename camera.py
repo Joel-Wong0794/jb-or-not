@@ -46,7 +46,9 @@ LEVELS = ("Clear", "Moderate", "Busy", "Jammed")
 SIDES = {"to_johor": "jb", "to_woodlands": "sg"}  # page name -> strip name
 # Corners of each carriageway in a 960x540 frame (far end at x 930, near end at x 400), checked by eye on Nov 2026
 # frames. Order: near-top, near-bottom, far-bottom, far-top. Only valid for the camera view used since Nov 2026.
-QUADS = {"jb": [(400, 383), (400, 458), (930, 168), (930, 142)],
+# The "jb" bottom edge stops above the median band (Dec 2026): roofs of buses and lorries in the Woodlands-bound
+# lane reach up into that band and were read as traffic to Johor.
+QUADS = {"jb": [(400, 383), (400, 436), (930, 159), (930, 142)],
          "sg": [(400, 460), (400, 502), (930, 210), (930, 170)]}
 STRIP_W, STRIP_H = 960, 56
 SEG = 8  # sections along the road, near end first
@@ -141,13 +143,22 @@ def view_score(im, night, bases):
     return float(c) if np.isfinite(c) else 0.0  # a blank or flat image has no edges: no match
 
 
+def calibrate(e, cuts):
+    """Stretch a raw score so the owner's level boundaries (cuts: Clear|Moderate, Moderate|Busy, Busy|Jammed on
+    the raw score) fall on 0.5, 1.5 and 2.5. Straight lines in between, so the order of scores is kept and
+    rounding the result gives the owner's level."""
+    return float(np.interp(e, [0, *cuts, 3], [0, 0.5, 1.5, 2.5, 3]))
+
+
 def score(side_model, x):
-    """Expected level (0-3, a float) and class probabilities from one side's logistic model."""
+    """Expected level (0-3, a float, on the owner's scale when the model has cut points) and the class
+    probabilities from one side's logistic model."""
     z = (x - np.array(side_model["mean"])) / np.array(side_model["scale"])
     lo = z @ np.array(side_model["coef"]).T + np.array(side_model["intercept"])
     p = np.exp(lo - lo.max())
     p /= p.sum()
-    return float(p @ np.array(side_model["classes"])), p
+    e = float(p @ np.array(side_model["classes"]))
+    return (calibrate(e, side_model["cuts"]) if "cuts" in side_model else e), p
 
 
 def rate(im, taken_at, model, bases):

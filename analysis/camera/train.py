@@ -1,14 +1,19 @@
 """Train and check the camera model (camera.py), then export it to data/.
 
 usage: python analysis/camera/train.py <train_frames_dir> [<extra_frames_dir> ...]
-  train_frames_dir: the frames labels.csv refers to (camera 2701, 960x540, <YYYYmmdd_HHMM>.jpg, from
-  fetch_frames.py; 16-29 Nov 2026 every 10 min). Its frames also give the empty-road edge reference.
-  extra dirs: more frames to score out of sample (e.g. Dec 2026, or an older camera view for the view check).
+  train_frames_dir: camera 2701 frames (960x540, <YYYYmmdd_HHMM>.jpg, from fetch_frames.py; 16-29 Nov 2026
+  every 10 min). They give the empty-road edge reference.
+  extra dirs: more frames (e.g. 1-6 Dec 2026, or an older camera view for the view check). labels.csv refers to
+  frames in any of the folders (Nov and Dec 2026 since Dec 2026).
 Needs scikit-learn (training only; not in requirements.txt, the VM scores with numpy alone).
 
-Steps: empty-road reference -> features of every frame -> leave-one-day-out cross-validation of the labelled
-frames (each day predicted by a model that never saw it) -> scores for every frame, out of sample -> final model
-on all labels -> data/camera_model.json + data/camera_bases.npz. Results go to analysis/out/camera/.
+Labels: labels.csv (Claude's ratings) and owner_labels.csv (the project owner's, whose scale the page uses).
+Training mixes them (mixed_rows) and fits cut points so rounding gives the owner's level (fit_cuts).
+
+Steps: empty-road reference -> features of every frame -> leave-one-day-out cross-validation, judged against the
+owner's ratings (each day predicted by a model that never saw it) -> scores for every frame, out of sample ->
+final model + cut points on all labels -> data/camera_model.json + data/camera_bases.npz. Results go to
+analysis/out/camera/.
 """
 import json
 import sys
@@ -43,6 +48,34 @@ def when(p):
 
 def make_model():
     return make_pipeline(StandardScaler(), LogisticRegression(C=C, max_iter=3000))
+
+
+def mixed_rows(lab, own, name):
+    """Training rows on the owner's scale: the owner's own ratings (weight 1), plus each of my labels spread over
+    the owner's levels by how often the owner gave each level to frames I rated the same (P(owner | mine), from
+    the owner ratings given; +0.5 smoothing within one level). My label is dropped where the owner rated it."""
+    P = np.zeros((4, 4))
+    for j in range(4):
+        for k in range(4):
+            P[j, k] = ((own.claude == j) & (own.owner == k)).sum() + (0.5 if abs(j - k) <= 1 else 0)
+    P /= P.sum(axis=1, keepdims=True)
+    mine = lab[(lab[name] >= 0) & ~lab.frame.isin(own.frame)]
+    rows = [pd.DataFrame({"i": mine.i, "y": k, "w": P[mine[name].values, k]}) for k in range(4)]
+    rows.append(pd.DataFrame({"i": own.i, "y": own.owner, "w": 1.0}))
+    rows = pd.concat(rows)
+    return rows[rows.w > 0]
+
+
+def fit_cuts(score, owner):
+    """Cut points a < b < c on the raw score that give levels closest to the owner's (least total level error)."""
+    best = None
+    for a in np.arange(0.3, 2.0, 0.05):
+        for b in np.arange(a + 0.1, 2.6, 0.05):
+            for c in np.arange(b + 0.1, 3.0, 0.05):
+                err = np.abs(np.digitize(score, [a, b, c]) - owner).sum()
+                if best is None or err < best[0]:
+                    best = (err, (float(a), float(b), float(c)))
+    return best[1]
 
 
 def main(train_dir, extra_dirs):
@@ -83,42 +116,49 @@ def main(train_dir, extra_dirs):
     X = {s: np.array(v) for s, v in X.items()}
     idx = {f: i for i, f in enumerate(meta.frame)}
     lab = pd.read_csv(HERE / "labels.csv")
-    lab["i"] = lab.frame.map(idx)
-    assert lab.i.notna().all(), "labelled frames missing from the training folder"
-    lab["i"] = lab.i.astype(int)
-    # 3 + 4. leave-one-day-out: each day's frames scored by a model trained on the other days' labels
+    own = pd.read_csv(HERE / "owner_labels.csv")
+    for t in (lab, own):
+        t["i"] = t.frame.map(idx)
+        assert t.i.notna().all(), "labelled frames missing from the frame folders"
+        t["i"] = t.i.astype(int)
+        t["day"] = t.frame.str[:8]
+    # 3 + 4. leave-one-day-out on the mixed labels: each day's frames scored by a model trained on the other
+    # days, with cut points fitted on the other days' owner ratings; judged against the owner's ratings
+    model = {"version": 2, "trained": f"{datetime.now():%Y-%m-%d}", "labels": int(len(lab)),
+             "owner_labels": int(len(own)), "train_frames": f"{train[0].stem} .. {train[-1].stem}",
+             "levels": list(K.LEVELS), "sides": {}}
     cv = []
     for name, s in K.SIDES.items():
-        d = lab[lab[name] >= 0]
         oos = np.full(len(meta), np.nan)
+        o = own[own.side == name]
         for day in meta.day.unique():
-            tr = d[meta.day.values[d.i] != day]
-            m = make_model().fit(X[s][tr.i], tr[name])
+            rows = mixed_rows(lab[lab.day != day], o[o.day != day], name)
+            m = make_model().fit(X[s][rows.i], rows.y, logisticregression__sample_weight=rows.w)
+            ot = o[o.day != day]
+            cuts = fit_cuts(m.predict_proba(X[s][ot.i]) @ m.classes_, ot.owner.values)
             te = (meta.day == day).values
-            oos[te] = m.predict_proba(X[s][te]) @ m.classes_
+            oos[te] = [K.calibrate(e, cuts) for e in m.predict_proba(X[s][te]) @ m.classes_]
         meta[name] = oos
-        cv.append(pd.DataFrame({"frame": d.frame, "side": name, "label": d[name], "pred": oos[d.i]}))
+        cv.append(pd.DataFrame({"frame": o.frame, "side": name, "label": o.owner, "pred": oos[o.i]}))
+        # 5. final model on all labels + cut points; check numpy scoring (camera.score) gives sklearn's answer
+        rows = mixed_rows(lab, o, name)
+        m = make_model().fit(X[s][rows.i], rows.y, logisticregression__sample_weight=rows.w)
+        sc, lr = m[0], m[1]
+        side = {"strip": s, "mean": sc.mean_.tolist(), "scale": sc.scale_.tolist(), "coef": lr.coef_.tolist(),
+                "intercept": lr.intercept_.tolist(), "classes": lr.classes_.tolist()}
+        e = np.array([K.score(side, x)[0] for x in X[s][rows.i]])
+        assert np.allclose(e, m.predict_proba(X[s][rows.i]) @ m.classes_), "numpy scoring differs from sklearn"
+        side["cuts"] = [round(c, 2) for c in fit_cuts(m.predict_proba(X[s][o.i]) @ m.classes_, o.owner.values)]
+        model["sides"][name] = side
     cv = pd.concat(cv)
     cv["level"] = cv.pred.round().clip(0, 3).astype(int)
     meta.to_csv(OUT / "scores.csv", index=False)
     cv.to_csv(OUT / "cv.csv", index=False)
-    # 5. final model on all labels; check numpy scoring (camera.score) gives sklearn's answer
-    model = {"version": 1, "trained": f"{datetime.now():%Y-%m-%d}", "labels": int(len(lab)),
-             "train_frames": f"{train[0].stem} .. {train[-1].stem}", "levels": list(K.LEVELS), "sides": {}}
-    for name, s in K.SIDES.items():
-        d = lab[lab[name] >= 0]
-        m = make_model().fit(X[s][d.i], d[name])
-        sc, lr = m[0], m[1]
-        model["sides"][name] = {"strip": s, "mean": sc.mean_.tolist(), "scale": sc.scale_.tolist(),
-                                "coef": lr.coef_.tolist(), "intercept": lr.intercept_.tolist(),
-                                "classes": lr.classes_.tolist()}
-        e = np.array([K.score(model["sides"][name], x)[0] for x in X[s][d.i]])
-        assert np.allclose(e, m.predict_proba(X[s][d.i]) @ m.classes_), "numpy scoring differs from sklearn"
     (ROOT / "data" / "camera_model.json").write_text(json.dumps(model), encoding="utf-8")
     np.savez_compressed(ROOT / "data" / "camera_bases.npz", **{k: v.astype(np.float16) for k, v in bases.items()})
     for name in K.SIDES:
         c = cv[cv.side == name]
-        print(f"{name}: n {len(c)}  exact {(c.level == c.label).mean():.3f}  within1 "
+        print(f"{name} cuts {model['sides'][name]['cuts']}, against the owner: n {len(c)}  exact {(c.level == c.label).mean():.3f}  within1 "
               f"{((c.level - c.label).abs() <= 1).mean():.3f}  mae {(c.pred - c.label).abs().mean():.3f}  "
               f"spearman {c.pred.corr(c.label, method='spearman'):.3f}")
     meta["month"] = meta.frame.str[:6]

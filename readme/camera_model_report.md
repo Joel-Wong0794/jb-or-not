@@ -1,6 +1,6 @@
 # Camera model: Causeway traffic per direction
 
-December 2026 · trained on 400 frames from 16–29 Nov 2026 · checked on unseen days and against measured bus rides
+December 2026 · trained on 548 frames rated by Claude and 130 rated by the project owner (16 Nov–6 Dec 2026), on the owner's scale · checked on unseen days and against measured bus rides
 
 ## What it does
 
@@ -22,26 +22,26 @@ _Previewed on the laptop at 19:17 on Mon 7 Dec, with 23 Nov – 6 Dec frames rat
 
 Readings are stored per slot in the `camera_ratings` table. data.gov.sg keeps past images, so a slot missed (VM restart, data.gov.sg down) is filled in by the next run, up to 3 hours back. Each run also rates up to 30 older slots of the last 14 days, newest first, so the usual week fills within about 11 hours of starting. A slot whose picture is over 15 minutes older than the slot (a stuck camera) is marked not rated, like a frame that fails the view check. The rating describes cars, lorries and motorcycles on the road. It is not used to calculate any bus time.
 
-![Sun 7 Dec 2026, 15:56: To Johor Busy, To Woodlands Jammed](../tests/fixtures/cam2701_20261207_1556.jpg)
+![Sun 7 Dec 2026, 15:56: To Johor Moderate, To Woodlands Jammed](../tests/fixtures/cam2701_20261207_1556.jpg)
 
-_The test frame: Sun 7 Dec 2026, 15:56. The model rated it To Johor **Busy** and To Woodlands **Jammed** (the Sunday return to Singapore)._
+_The test frame: Sun 7 Dec 2026, 15:56. The model rated it To Johor **Moderate** and To Woodlands **Jammed** (the Sunday return to Singapore)._
 
 ## Key findings
 
 | Question | Finding |
 |---|---|
-| Does it agree with a person? | **Usually exactly, almost always within one level.** On days it never saw in training, it gives my rating exactly 62% (to Johor) and 70% (to Woodlands) of the time, and is within one level 98% of the time. It is never systematically high or low (average error 0.00). |
-| Can it tell the two directions apart? | **Yes.** Its "to Woodlands" level follows the JB → Singapore bus ride (Spearman 0.54 over 311 hours) and not the other direction (−0.03). |
-| Does it mean anything for the bus? | **For JB → Singapore, yes.** In hours the camera rates Clear, the median bus ride is 2.8 min. At Jammed it is 15.5 min. For Singapore → JB, no: those rides take about 3 min whatever the road looks like (Spearman 0.14). |
-| Does it work at night? | **Yes, as well as by day or better.** It is within one level for 98–99% of night frames. |
-| What does it get wrong? | **Dawn, dusk and haze.** The biggest misses are jams in half-light or rain that it rates Moderate. Thick rain is caught by the view check and left unrated. |
+| Does it agree with the owner? | **To Woodlands, yes; to Johor, less so.** On days it never saw in training, it gives the owner's rating exactly 74% of the time to Woodlands and 55% to Johor, within one level 99% and 93%. Most To Johor misses are lorry queues the owner rates Clear (see below). |
+| Can it tell the two directions apart? | **Yes.** Its "to Woodlands" level follows the JB → Singapore bus ride (Spearman 0.57 over 311 hours) and not the other direction (−0.04). |
+| Does it mean anything for the bus? | **For JB → Singapore, yes.** In hours the camera rates Clear, the median bus ride is 3.0 min. At Jammed it is 16.0 min. For Singapore → JB, no: those rides take about 3 min whatever the road looks like (Spearman 0.12). |
+| Does it work at night? | **Yes, as well as by day or better.** It is within one level of the owner for every night frame tested. |
+| What does it get wrong? | **Lorry queues and rain.** A lane of queued lorries towards Johor reads as Busy or Jammed; the owner rates it Clear or Moderate. Jams in half-light or rain can read as Clear or Moderate. Thick rain is caught by the view check and left unrated. |
 | Does it need anything new on the server? | **Only Pillow, to read the image.** The model itself is 34 KB of numbers (`data/camera_model.json`) scored with numpy. No API, no GPU, no cost. |
 
 ## How it works
 
 ### 1. Cut out each carriageway
 
-Each carriageway is outlined by four fixed corners in the 960 × 540 picture and straightened into a strip 960 × 56 pixels, with the near end on the left. Each strip is split into 8 sections, because a car near the camera is much bigger than one at the far end.
+Each carriageway is outlined by four fixed corners in the 960 × 540 picture and straightened into a strip 960 × 56 pixels, with the near end on the left. The To Johor outline stops above the dark median band between the carriageways: roofs of buses and lorries going to Woodlands reach up into that band, and with a wider outline the model read a morning queue into Singapore as a jam towards Johor. Each strip is split into 8 sections, because a car near the camera is much bigger than one at the far end.
 
 ![The two carriageways outlined, and the strips cut from them](camera/crops.jpg)
 
@@ -88,42 +88,52 @@ It catches a clear move and rain that hides the road. It does not reliably catch
 
 ## How the labels were made
 
-I (Claude) rated 400 frames picked at random from 16–29 Nov 2026 (every 10 minutes, 05:00 to 01:00). Each carriageway was rated on its own straightened strip, in sheets of 10 frames, without the time of day or any model output. Vehicles were assigned to a carriageway by where their wheels are, since tall lorries in the lower lanes stick up into the upper strip.
+I (Claude) rated 400 frames picked at random from 16–29 Nov 2026 (every 10 minutes, 05:00 to 01:00), then 148 more from 1–6 Dec 2026 picked to cover nights and the levels the model found hardest. Each carriageway was rated on its own straightened strip, in sheets of 10 frames, without the time of day or any model output. Vehicles were assigned to a carriageway by where their wheels are, since tall lorries in the lower lanes stick up into the upper strip.
+
+A calibration round with the project owner (10 frames each way, rated blind) showed the To Johor outline took in that median band. The outline was narrowed, and every To Johor label above Clear was rated again on the new strip: the average To Johor label fell from 1.7 to 1.2 levels. The owner's scale ran lower than mine, and not by the same amount at every level: what I called Moderate the owner mostly called Clear, and my Busy was mostly the owner's Moderate. Since the page speaks to people about to cross, the model now uses the owner's scale. The owner rated 130 more frames blind (rounds 2 and 3: 60 to Johor, 70 to Woodlands, none used before; round 1's To Johor frames were on the old outline and are left out), in [`owner_labels.csv`](../analysis/camera/owner_labels.csv). Training mixes the two:
+
+- the owner's own ratings, as they are;
+- each of my labels spread over the owner's levels by how often the owner gave each level to frames I rated the same (for example, a frame I rated Moderate towards Woodlands counts 80% Clear, 20% Moderate);
+- then three cut points on the model's score, fitted to the owner's ratings, so that rounding gives the owner's level (`camera.calibrate`).
+
+My labels below are on my own scale:
 
 | Level | Meaning | To Johor | To Woodlands |
 |---|---|---|---|
-| Clear | Few vehicles, wide gaps | 47 | 45 |
-| Moderate | Steady traffic with gaps | 139 | 92 |
-| Busy | Lanes mostly filled, short gaps | 90 | 82 |
-| Jammed | Packed queue, nose to tail | 119 | 177 |
+| Clear | Few vehicles, wide gaps | 141 | 63 |
+| Moderate | Steady traffic with gaps | 206 | 132 |
+| Busy | Lanes mostly filled, short gaps | 116 | 108 |
+| Jammed | Packed queue, nose to tail | 77 | 238 |
 | Unreadable | Fog or rain hides the road | 5 | 4 |
 
-Two examples per level that both the model and I agree on, by day and night:
+Two examples per level that the model and the owner agree on, by day and night:
 
 ![Example strips for each level](camera/levels.jpg)
 
 ## How well it rates
 
-**Method.** Leave one day out: for each of the 15 days, a model is trained on the other 14 days' labels and rates that day's frames. Every number below is from frames the model did not see in training.
+**Method.** Leave one day out: for each of the 21 days, a model is trained on the other 20 days' labels, its cut points are fitted on the other days' owner ratings, and it rates that day's frames. Every number below compares those ratings with the owner's, on frames the model did not see in training.
 
 | | To Johor | To Woodlands |
 |---|---|---|
-| Exact level | 62% | 70% |
-| Within one level | 98% | 98% |
-| Average error (levels) | 0.46 | 0.39 |
-| Spearman with my rating | 0.80 | 0.84 |
-| Bias (model − mine) | 0.00 | 0.00 |
-| Exact level, day / night | 61% / 65% | 66% / 77% |
+| Owner-rated frames | 60 | 70 |
+| Exact level | 55% | 74% |
+| Within one level | 93% | 99% |
+| Average error (levels) | 0.57 | 0.40 |
+| Spearman with the owner | 0.57 | 0.85 |
+| Bias (model − owner) | +0.17 | −0.01 |
+| Exact level, day / night | 46% / 68% | 65% / 85% |
+| Before (my scale, same frames): exact / within one | 53% / 87% | 44% / 96% |
 
-![Confusion matrices: my rating against the model's](camera/confusion.png)
+![Confusion matrices: the owner's rating against the model's](camera/confusion.png)
 
-Most disagreements are between neighbouring levels (Moderate vs Busy, Busy vs Jammed), where a person would hesitate too. Clear is the weakest: the model often calls a nearly empty road Moderate. A difference of two levels is rare (2%).
+Most disagreements are between neighbouring levels, where a person would hesitate too. Towards Woodlands the model now reads almost like the owner. Towards Johor it is weaker: the owner rarely uses Busy there, and judges a queue of lorries differently from a queue of cars.
 
 ### The biggest misses
 
 ![The four labelled frames the model got most wrong](camera/misses.jpg)
 
-Three of the four are jams towards Woodlands in half-light or rain (07:00, 16:20, 18:10). The clock calls these frames day, but they look like night, and the haze softens the vehicles. The fourth is the reverse: a moderate road at 19:00 that it rated Jammed.
+Three are lanes of queued lorries towards Johor on weekday afternoons that the owner rated Clear or Moderate and the model Busy or Jammed. The owner appears to judge whether traffic is moving rather than how full the road is; a still picture shows only the second. The fourth is a jam towards Woodlands in rain that the model rated Clear.
 
 ## Against measured bus rides
 
@@ -133,23 +143,23 @@ For each hour from 16 Nov to 2 Dec, the camera level averaged over that hour's f
 
 | Camera "to Woodlands" level | Hours | JB → SG bus ride, median (P25–P75) |
 |---|---|---|
-| Clear | 11 | 2.8 min (2.5–5.5) |
-| Moderate | 81 | 4.8 min (3.0–11.0) |
-| Busy | 118 | 7.4 min (5.0–13.4) |
-| Jammed | 101 | 15.5 min (10.0–22.0) |
+| Clear | 45 | 3.0 min (2.8–9.0) |
+| Moderate | 87 | 5.0 min (3.2–10.0) |
+| Busy | 92 | 9.7 min (5.9–17.0) |
+| Jammed | 87 | 16.0 min (11.0–22.8) |
 
 The camera tracks the JB → Singapore ride but leaves a wide spread. A jammed road can still mean a 10-minute bus ride, and a moderate one a 3-minute ride. It shows the road, not the bus lane or the checkpoint. The Singapore → JB bus ride is about 3 minutes at every camera level, so the "to Johor" rating says nothing about that bus.
 
 ## On days it never saw
 
-December frames (1–6 Dec 2026) were not used in training at all. Below are the frames with the most extreme ratings:
+December frames (1–6 Dec 2026), each rated by a model that left that day out. Below are the frames with the most extreme ratings:
 
 ![December frames with the model's ratings](camera/december.jpg)
 
 ## Limits
 
-- **One rater.** All labels are mine. A second person's ratings would show how much of the remaining 30–38% disagreement is the model and how much is the scale itself.
-- **Two weeks of training frames.** 16–29 Nov 2026 covers weekdays, weekends, rain and night, but not a public holiday or the year-end school holidays.
+- **Two raters, small sample of the owner.** The owner's scale rests on 130 frames; the cut points (especially To Johor's) would move with more. A lorry-only queue is the main point where the owner and the camera disagree.
+- **Three weeks of training frames.** 16 Nov–6 Dec 2026 covers weekdays, weekends, rain and night, but not a public holiday or the year-end school holidays.
 - **Half-light and haze.** The night flag comes from the clock. In dark rain or at dusk the model can rate a jam Moderate.
 - **Small camera shifts.** The view check catches a big move and heavy rain, not a slight nudge. If LTA moves the camera, the corners in `camera.py` and the model need redoing (label new frames, run `train.py`).
 - **Road, not bus.** The ratings are about general traffic. They match the JB → Singapore bus ride moderately and the Singapore → JB ride not at all.
@@ -159,7 +169,7 @@ December frames (1–6 Dec 2026) were not used in training at all. Below are the
 | Step | Command |
 |---|---|
 | Download frames (cameras 2701 and 2702, every 10 min) | `python analysis/camera/fetch_frames.py <frames_dir> 2026-11-16 14` |
-| Train, cross-validate, export to `data/` | `python analysis/camera/train.py <frames_dir>/2701 [<more frames>...]` (needs scikit-learn) |
+| Train, cross-validate, export to `data/` | `python analysis/camera/train.py <frames_dir>/2701 <dec_frames_dir>` (needs scikit-learn; labelled frames may sit in either folder) |
 | Figures and numbers for this page | `python analysis/camera/report.py <frames_dir>/2701 <dec_frames_dir>` (needs matplotlib) |
 | Rate the last 3 hours' 10-min slots, plus 30 older ones | `python camera.py` → `camera_ratings` table in `data/causeway.db` |
 

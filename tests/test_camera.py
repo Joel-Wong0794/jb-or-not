@@ -155,3 +155,20 @@ def test_camera_week_median_per_weekday_and_hour(tmp_path):
     assert len(w["to_johor"]["level"]["Sun"]) == 24 and w["to"] == "2026-12-06"
     json.dumps(w, allow_nan=False)
     assert D.camera_week(tmp_path / "none.db", datetime(2026, 12, 7)) is None  # no table yet
+
+
+def test_calibrate_puts_owner_cut_points_on_level_boundaries():
+    cuts = [1.0, 1.4, 2.0]  # the owner's Clear | Moderate | Busy | Jammed boundaries on the raw score
+    assert [K.calibrate(e, cuts) for e in (0, 1.0, 1.4, 2.0, 3)] == pytest.approx([0, 0.5, 1.5, 2.5, 3])
+    assert K.calibrate(1.2, cuts) == pytest.approx(1.0)  # halfway between two cut points
+    xs = np.linspace(0, 3, 31)
+    assert np.all(np.diff([K.calibrate(e, cuts) for e in xs]) > 0)  # order kept
+
+
+def test_score_applies_cuts_only_when_the_model_has_them(model):
+    m, _ = model
+    side = {k: v for k, v in m["sides"]["to_johor"].items() if k != "cuts"}
+    x = np.zeros(2 * K.SEG * len(K.FEATURES) + 1)
+    raw, _ = K.score(side, x)
+    e, _ = K.score({**side, "cuts": [1.0, 1.4, 2.0]}, x)
+    assert e == pytest.approx(K.calibrate(raw, [1.0, 1.4, 2.0]))
