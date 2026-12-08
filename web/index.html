@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>Causeway Bus Times</title>
+<title>JB or Not? · Causeway bus times</title>
 <meta name="description" content="How long the JB ⇄ Singapore checkpoint buses take right now and on a typical day, from LTA live bus GPS.">
 <!-- add to home screen: opens like an app (no offline mode: stale bus data offline would mislead) -->
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#1a1a19">
-<meta name="apple-mobile-web-app-title" content="Causeway Bus">
+<meta name="apple-mobile-web-app-title" content="JB or Not?">
 <!-- dark by default; a saved choice from the theme button wins (set before the CSS paints, so no flash) -->
 <script>try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="app.css">
@@ -21,7 +21,7 @@
 <main>
   <header class="top">
     <div>
-      <h1>Causeway bus times</h1>
+      <h1>JB or Not?</h1>
       <p class="sub" id="updated">Loading…</p>
     </div>
     <div class="topbtns">
@@ -87,7 +87,7 @@
 
 <button type="button" class="aboutbtn" id="aboutbtn" aria-haspopup="dialog" aria-label="About this page">?</button>
 <dialog class="about" id="about" aria-labelledby="about-h">
-  <h2 id="about-h">About this page</h2>
+  <h2 id="about-h">About JB or Not?</h2>
   <p>Live and typical times for the buses across the Johor–Singapore Causeway: 160, 170, 170X and 950,
     both directions.</p>
   <ul>
