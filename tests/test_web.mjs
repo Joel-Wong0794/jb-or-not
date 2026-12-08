@@ -292,20 +292,28 @@ test("sgtClock: Singapore date and minute whatever the viewer's zone", () => {
   assert.equal(L.CAM_SIDE["jb-sg"].key, "to_woodlands");
   assert.deepEqual(L.sgtClock(Date.parse("2026-12-06T16:30:00Z")), { date: "2026-12-07", min: 30 });
 });
-test("cameraWeek: 7 rows of 144 ten-min cells; text names the level and days", () => {
-  const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
-  const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(0)]));
-  level.Sat[87] = 3; days.Sat[87] = 4; days.Sat[88] = 1;
-  const rows = L.cameraWeek({ min_days: 2, to_johor: { level, days } }, "to_johor");
+test("cameraWeek: 7 rows on the bus grid's hours (05-01, after midnight from the next day); caption", () => {
+  const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(null)]));
+  const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(0)]));
+  level.Sat[14] = 3; days.Sat[14] = 4; days.Sat[15] = 1; level.Sun[0] = 1; days.Sun[0] = 1;
+  const rows = L.cameraWeek({ min_days: 1, to_johor: { level, days } }, "to_johor");
   assert.equal(rows.length, 7);
   assert.equal(rows[5].day, "Sat");
-  assert.deepEqual(rows[5].cells[87], { t: "14:30", v: 3, n: 4 });
-  assert.equal(L.cameraWeekText("Sat", rows[5].cells[87]), "Sat 14:30 · usually Jammed (from 4 days)");
-  assert.equal(L.cameraWeekText("Sat", { t: "14:40", v: 1, n: 1 }), "Sat 14:40 · usually Moderate (from 1 day)");
-  assert.equal(L.cameraWeekText("Sat", rows[5].cells[88]), "Sat 14:40 · only 1 day");
-  assert.equal(L.cameraWeekText("Mon", rows[0].cells[0]), "Mon 00:00 · no readings");
+  assert.deepEqual(rows[5].cells.map(c => c.hh), L.HOURS);
+  const c14 = rows[5].cells[L.HOURS.indexOf("14")];
+  assert.deepEqual([c14.v, c14.cls, c14.text], [3, "lv3", "Saturday, 14:00–15:00: usually Jammed, from 4 days"]);
+  assert.equal(rows[5].cells[L.HOURS.indexOf("15")].text, "Saturday, 15:00–16:00: no reading yet");
+  const c00 = rows[5].cells[L.HOURS.indexOf("00")];  // Saturday night = Sunday 00:00 on the calendar
+  assert.deepEqual([c00.v, c00.text], [1, "Saturday, 00:00–01:00: usually Moderate, from 1 day"]);
   assert.deepEqual(L.cameraWeek(null, "to_johor"), []);
   assert.deepEqual(L.cameraWeek({ to_johor: { level, days } }, "to_woodlands"), []);
+});
+test("cameraWeek: an older 10-min week (144 per day) is read per hour too", () => {
+  const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
+  const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(0)]));
+  [3, 3, 2, 1].forEach((v, i) => { level.Mon[9 * 6 + i] = v; days.Mon[9 * 6 + i] = 2; });
+  const c = L.cameraWeek({ to_johor: { level, days } }, "to_johor")[0].cells[L.HOURS.indexOf("09")];
+  assert.deepEqual([c.v, c.n], [2, 2]);  // middle of 1, 2, 3, 3 (lower of the two middle ones)
 });
 
 test("picked day and hour follow the clock only while they were 'now'", () => {
@@ -327,15 +335,15 @@ test("data address: same folder on the bucket and locally, the bucket's full URL
   assert.equal(L.dataUrl("joel-wong0794.github.io"),
     "https://storage.googleapis.com/woodlands-checkpoint-bus-dashboard/v2/data.json");
 });
-test("cameraUsualNow: the usual level for this weekday and 10 min, or null", () => {
-  const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
-  const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(0)]));
-  level.Mon[87] = 2; days.Mon[87] = 2;
+test("cameraUsualNow: the usual level for this weekday and hour, or null", () => {
+  const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(null)]));
+  const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(0)]));
+  level.Mon[14] = 2; days.Mon[14] = 2;
   const week = { min_days: 1, to_woodlands: { level, days } };
-  const mon1434 = Date.parse("2026-12-07T06:34:00Z");  // Mon 14:34 SGT -> slot 87 (14:30)
+  const mon1434 = Date.parse("2026-12-07T06:34:00Z");  // Mon 14:34 SGT -> the 14:00 hour
   assert.deepEqual(L.cameraUsualNow(week, "to_woodlands", mon1434),
     { label: "Busy", cls: "moderate", text: "Usually Busy at this time on a Monday" });
-  assert.equal(L.cameraUsualNow(week, "to_woodlands", mon1434 + 10 * 60000), null);  // 14:44: no usual
+  assert.equal(L.cameraUsualNow(week, "to_woodlands", mon1434 + 30 * 60000), null);  // 15:04: no usual
   assert.equal(L.cameraUsualNow(week, "to_johor", mon1434), null);
   assert.equal(L.cameraUsualNow(null, "to_woodlands", mon1434), null);
 });
