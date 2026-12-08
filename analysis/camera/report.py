@@ -52,7 +52,12 @@ def crops_figure(nov):
     sheet.save(OUT / "crops.jpg", quality=82)
 
 
-def levels_figure(nov, cv):
+def path(nov, dec, f):
+    """Labelled frames come from both folders: November (training) and December (added Dec 2026)."""
+    return (nov if f < "202612" else dec) / f"{f}.jpg"
+
+
+def levels_figure(nov, dec, cv):
     """For each direction and level, two strips the model and the label agree on (one day, one night if any)."""
     rows = []
     for name, s in K.SIDES.items():
@@ -77,7 +82,7 @@ def levels_figure(nov, cv):
             y += 26
         t = pd.Timestamp(f"{f[:8]} {f[9:11]}:{f[11:]}")
         d.text((6, y), f"{K.LEVELS[lv]}  ·  {t:%a %d %b %H:%M}", fill="white", font=SMALL)
-        sheet.paste(K.strip(Image.open(nov / f"{f}.jpg"), s), (0, y + 19))
+        sheet.paste(K.strip(Image.open(path(nov, dec, f)), s), (0, y + 19))
         y += h
     sheet.crop((0, 0, 960, y)).save(OUT / "levels.jpg", quality=82)
 
@@ -94,7 +99,7 @@ def confusion_figure(cv):
         ax.set_xticks(range(4), K.LEVELS, fontsize=8)
         ax.set_yticks(range(4), K.LEVELS, fontsize=8)
         ax.set_xlabel("model (day left out of training)")
-        ax.set_ylabel("my rating")
+        ax.set_ylabel("owner's rating")
         ax.set_title(f"{NAMES[name]}: {(c.level == c.label).mean():.0%} exact, "
                      f"{((c.level - c.label).abs() <= 1).mean():.0%} within 1", fontsize=10)
     fig.tight_layout()
@@ -165,12 +170,12 @@ def dec_figure(scores, dec):
     frame_sheet(items, OUT / "december.jpg")
 
 
-def misses_figure(cv, nov):
+def misses_figure(cv, nov, dec):
     """The labelled frames where the model was furthest off (out of sample), to show what it gets wrong."""
     c = cv.assign(err=(cv.pred - cv.label).abs()).sort_values("err", ascending=False)
     c = c.drop_duplicates("frame").head(4)
-    items = [(nov / f"{r.frame}.jpg", f"{pd.Timestamp(r.frame[:8] + ' ' + r.frame[9:]):%a %d %b %H:%M} · {NAMES[r.side]}",
-              f"I rated {K.LEVELS[int(r.label)]}, model said {K.LEVELS[int(r.level)]} ({r.pred:.1f})")
+    items = [(path(nov, dec, r.frame), f"{pd.Timestamp(r.frame[:8] + ' ' + r.frame[9:]):%a %d %b %H:%M} · {NAMES[r.side]}",
+              f"Owner rated {K.LEVELS[int(r.label)]}, model said {K.LEVELS[int(r.level)]} ({r.pred:.1f})")
              for r in c.itertuples()]
     frame_sheet(items, OUT / "misses.jpg")
     return c
@@ -207,12 +212,12 @@ def main(nov, dec):
     cv = pd.read_csv(RES / "cv.csv")
     scores = pd.read_csv(RES / "scores.csv")
     crops_figure(nov)
-    levels_figure(nov, cv)
+    levels_figure(nov, dec, cv)
     confusion_figure(cv)
     j = rides(scores)
     rides_figure(j)
     dec_figure(scores, dec)
-    miss = misses_figure(cv, nov)
+    miss = misses_figure(cv, nov, dec)
     rejected_figure(scores, nov, dec)
     print("labels per level:\n", cv.pivot_table(index="label", columns="side", values="frame", aggfunc="count"))
     for name, c in cv.groupby("side", sort=False):
