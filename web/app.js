@@ -328,7 +328,7 @@ function renderMore(page, g) {
   moreKey = key;
   if (state.tab === "ride") { box.replaceChildren(...heatmapParts(page, g)); return; }
   const deps = g.departures[state.day];
-  box.replaceChildren(h("p", { class: "note", text: `Buses seen leaving per hour, ${L.DAY_NAMES[state.day]} (at least)` }),
+  box.replaceChildren(h("p", { class: "note", text: `Based on buses seen leaving per hour, ${L.DAY_NAMES[state.day]} (at least)` }),
     deps ? depBars(deps) : h("p", { class: "note", text: "No departures seen yet." }));
 }
 
