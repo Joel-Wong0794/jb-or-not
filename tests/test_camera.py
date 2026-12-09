@@ -122,6 +122,27 @@ def test_camera_json_nothing_yet(tmp_path):
     assert D.camera_json(_db(tmp_path, []), datetime(2026, 12, 7, 16, 0)) is None
 
 
+def test_camera_today_every_10_min_of_the_service_day(tmp_path):
+    db = _db(tmp_path, [
+        ("2026-12-09 04:50:00", "2026-12-09 04:48:00", 0.8, 1.0, 1.0, None),  # before 05:00: off the axis
+        ("2026-12-09 05:00:00", "2026-12-09 04:58:00", 0.8, 0.123, 3.4, None),  # 3.4 -> 3 (scores are 0-3)
+        ("2026-12-09 05:20:00", None, None, None, None, "missing"),
+        ("2026-12-09 05:30:00", "2026-12-09 05:28:00", 0.8, 2.0, -0.2, None),
+        ("2026-12-08 23:50:00", "2026-12-08 23:48:00", 0.8, 3.0, 3.0, None)])  # yesterday
+    t = D.camera_today(db, datetime(2026, 12, 9, 5, 34))
+    # one value per 10-min slot from 05:00 up to the current slot, None where not rated
+    assert t == {"date": "2026-12-09", "start": "05:00",
+                 "to_johor": [0.12, None, None, 2.0], "to_woodlands": [3.0, None, None, 0.0]}
+    # just after midnight the service day is still the day before: its 05:00 onwards, 23:50 included
+    night = D.camera_today(db, datetime(2026, 12, 9, 0, 5))
+    assert night["date"] == "2026-12-08" and len(night["to_johor"]) == 115 and night["to_johor"][-2] == 3.0
+    assert D.camera_today(db, datetime(2026, 12, 9, 4, 0)) is None  # 03:00-05:00: the new day has not begun
+    assert D.camera_today(db, datetime(2026, 12, 10, 9, 0)) is None  # nothing rated today
+    assert D.camera_today(tmp_path / "none.db", datetime(2026, 12, 9, 9, 0)) is None
+    json.dumps(t, allow_nan=False)
+    assert D.camera_json(db, datetime(2026, 12, 9, 5, 34))["today"] == t
+
+
 def test_data_json_carries_camera():
     now = datetime(2026, 12, 7, 16, 0)
     assert D.data_json(None, now)["camera"] is None

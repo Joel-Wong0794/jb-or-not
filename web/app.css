@@ -195,6 +195,11 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .camdot.quick { background: var(--quick); } .camdot.moderate { background: var(--moderate); }
 .camdot.slow { background: var(--slow); }
 .camfold { margin-top: 8px; }
+/* today by hour (same blocks as the usual week); hours still to come dashed */
+.camtoday[hidden] { display: none; }
+.camtoday { margin-top: 10px; }
+.heat.week.today { grid-template-columns: repeat(21, minmax(0, 1fr)); }
+.heat .c.nil { background: none; outline: 1px dashed var(--line); outline-offset: -1px; }
 .camlabel { position: absolute; top: 8px; left: 8px; padding: 4px 10px 4px 8px; border-radius: 6px; font-size: 14px;
   font-weight: 650; color: #fff; background: rgba(0, 0, 0, .72); border-left: 4px solid var(--line);
   pointer-events: none; }
