@@ -248,6 +248,7 @@ dialog.about { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 4
 dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 .about h2 { margin: 14px 0 6px; }
 .about ul { padding-left: 18px; margin: 8px 0; }
+.about h3 { font-size: 15px; margin: 14px 0 0; }
 .about li { margin: 6px 0; }
 .about a { color: var(--accent); }
 .about .close { width: 100%; margin-top: 8px; color: var(--ink); }
