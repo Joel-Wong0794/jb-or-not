@@ -132,7 +132,7 @@ function renderBar() {
 }
 
 
-// One block (strip hour or Typical): "Bus every" as the big number where the gap is shown, then "Ride across N min";
+// One block (strip hour or Typical): "Bus every" as the big number where the gap is shown, then "Crossing N min";
 // else the ride is the big number. Each figure carries its own word (More often / Usual / Less often for the gap,
 // Quicker / Usual / Slower for the ride: against this weekday's usual, logic.statusOf); the top border follows the
 // big number.
@@ -145,11 +145,11 @@ function blockEl(b, { button = false, src = true } = {}) {
   const num = v => (v === null ? "—" : String(Math.round(v)));
   const big = (value, what) => [h("span", { class: "lbl", text: what }),
     h("span", { class: "big" }, num(value), value === null ? null : h("small", { text: "min" }))];
-  const rideLine = h("span", { class: "rl2" }, "Ride across ", h("b", { text: `${num(b.ride)} min` }),
+  const rideLine = h("span", { class: "rl2" }, "Crossing ", h("b", { text: `${num(b.ride)} min` }),
     " ", b.status ? word(b.status) : null);
   const label = [b.label, from,
     b.gap === null ? "" : `a bus every ${Math.round(b.gap)} min` + (b.gapStatus ? `, ${b.gapStatus.word}` : ""),
-    b.ride === null ? b.basis : `ride across the Causeway ${num(b.ride)} min` + (b.status ? `, ${b.status.word}` : ""),
+    b.ride === null ? b.basis : `${num(b.ride)} min to cross the Causeway` + (b.status ? `, ${b.status.word}` : ""),
     b.ride === null ? "" : `based on ${b.basis}`].filter(Boolean).join(", ");
   const attrs = button
     ? { type: "button", class: cls, "data-strip": b.hh, disabled: !L.HOURS.includes(b.hh), "aria-label": label }
@@ -159,7 +159,7 @@ function blockEl(b, { button = false, src = true } = {}) {
     h("span", { class: "t", text: b.label }),
     src ? h("span", { class: "src", text: b.kind === "live" || b.kind === "expected" ? from : " " }) : null,
     ...(b.lead === "gap" ? [...big(b.gap, "Bus every"), word(b.gapStatus), rideLine]
-      : [...big(b.ride, "Ride across"), word(b.status)]),
+      : [...big(b.ride, "Crossing"), word(b.status)]),
     // no day count or "rough" under a usual figure (clutter): a rough block is drawn faded instead
     h("span", { class: "ba", text: b.kind === "usual" ? "" : b.basis }));
 }
@@ -251,7 +251,7 @@ function heatmapParts(page, g) {
     cap.textContent = c.dataset.t;
   });
   return [h("h4", { text: TITLES.heat }),
-    h("p", { class: "note", text: "Ride across the Causeway, by day and hour · ★ public holiday" }),
+    h("p", { class: "note", text: "Time to cross the Causeway, by day and hour · ★ public holiday" }),
     ...(hm.days.length ? [grid, heatKey(), cap] : [h("p", { class: "note", text: "No trips measured yet." })])];
 }
 
@@ -265,10 +265,10 @@ function heatKey(kind = "ride") {
 }
 
 // The whole week: the usual figure for every weekday and hour (past 4 weeks), for the choice above it
-// (Wait for a bus = the gap between buses, Ride across = the ride). Tap a square to pick that day and hour:
+// (Wait for a bus = the gap between buses, Cross the Causeway = the ride). Tap a square to pick that day and hour:
 // the list below shows that day with the hour outlined.
 function renderWeek(g) {
-  const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "ride across";
+  const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "time to cross";
   const today = nowParts().day, rows = L.weekGrid(g, data.rules, kind);
   const grid = h("div", { class: "heat week", role: "grid", "aria-label": `Usual ${what} by weekday and hour` });
   grid.append(h("span", {}), ...L.HOURS.map((hh, i) => h("span", { class: "hh", text: i % 3 === 0 ? hh : "" })));

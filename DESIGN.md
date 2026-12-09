@@ -120,7 +120,7 @@ The V2 page in `web/` (plain HTML, CSS and JS, no chart library). Values in the 
 
 **Creative North Star: "The Departure Board"**
 
-The page is read like a transit board: a commuter glances at it on a phone, on the way to the berth, and needs one number. The biggest thing on screen is always a minute figure ("Bus every 6 min", "Ride across 12 min"), with the status word beside it. Everything else (charts, heatmap, data calendar) sits further down or folded away for the people who want depth.
+The page is read like a transit board: a commuter glances at it on a phone, on the way to the berth, and needs one number. The biggest thing on screen is always a minute figure ("Bus every 6 min", "Crossing 12 min"), with the status word beside it. Everything else (charts, heatmap, data calendar) sits further down or folded away for the people who want depth.
 
 The look is calm and flat: a warm near-black surface, slightly lighter tiles, one blue for data, and three status colours that carry meaning and nothing else. There is no decoration, no shadow, no imagery apart from the live traffic cameras. Text is short because people are on the move.
 
@@ -183,7 +183,7 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 ### Named Rules
 **The Tabular Numbers Rule.** Minute figures use `font-variant-numeric: tabular-nums` so blocks and tiles line up.
 
-**The Short Words Rule.** Labels are a few words ("Bus every", "Ride across", "N days · rough"). Explanations go in the folded "How to read this", never in the main flow.
+**The Short Words Rule.** Labels are a few words ("Bus every", "Crossing"). Explanations go in the folded "How to read this", never in the main flow.
 
 ## Layout
 
@@ -222,8 +222,8 @@ Character: the main switch, pill-in-a-track.
 ### Hour block (signature)
 Character: one departure-board tile per hour.
 - `tile` background, 12px radius, 4px top edge in the status colour (line colour when there is no status).
-- Inside, top to bottom: hour label, source ("live" / "usually"), lead label, big number + "min", secondary line ("Ride across 12 min" + status word), days count.
-- **Lead:** "Bus every" where the bus gap is shown for that bus and direction; otherwise "Ride across". The same lead for all 4 blocks of a bus.
+- Inside, top to bottom: hour label, source ("live" / "usually"), lead label, big number + "min", secondary line ("Crossing 12 min" + status word); "live" / "expected" shown only when the Now block has it (then a blank line in the others), no day count (a block on under 3 days is faded).
+- **Lead:** "Bus every" where the bus gap is shown for that bus and direction; otherwise "Crossing". The same lead for all 4 blocks of a bus.
 - **Rough** (fewer than 3 days): dashed top edge, big number and status at 55% opacity, "N days · rough".
 - **Tap:** sets the planner to today and that hour, switches to the ride tab and scrolls to the chart.
 - **Wide variant:** the Typical block under the hour picker: full width, 40px number, 14px secondary text.
@@ -232,7 +232,7 @@ Character: one departure-board tile per hour.
 - Day buttons: `tile`, 1px `line` border, 10px radius, 44px; selected is inverted like the segments.
 - Hour select: native `<select>`, `tile` background, 1px border, 10px radius, 44px tall.
 
-### Tabs (Waiting at the berth / Ride across Causeway)
+### Tabs (Wait for a bus / Cross the Causeway)
 Underline tabs: equal width, muted text; selected has ink text, 600 weight and a 3px ink underline.
 
 ### Header buttons (Share, theme)
