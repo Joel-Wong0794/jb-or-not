@@ -370,6 +370,7 @@ function renderCamRating() {
   const usual = L.cameraUsualNow(cam && cam.week, side.key, Date.now()), line = $("#camusual");
   line.hidden = !usual;
   if (usual) line.replaceChildren(h("span", { class: `camdot ${usual.cls}` }), usual.text);
+  camToday(L.cameraToday(cam && cam.today, side.key), side);
   const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
   fold.hidden = !week.length;
   if (!fold.dataset.ready) {  // first render: restore the fold, then remember each open / close
@@ -379,6 +380,27 @@ function renderCamRating() {
   }
   $("#camrate").replaceChildren(...week,
     ...(week.length ? [h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." })] : []));
+}
+// today so far for one side, in the usual week's hour blocks (median of each hour's 10-min ratings; hours still
+// to come dashed); the current hour is outlined. Tap a block for its hour.
+function camToday(cells, side) {
+  const box = $("#camtoday");
+  box.hidden = !cells;
+  if (!cells) return box.replaceChildren();
+  const hh = String(nowParts().hour).padStart(2, "0");
+  const grid = h("div", { class: "heat week today", role: "grid", "aria-label": `${side.name}: traffic today by hour` });
+  grid.append(...L.HOURS.map((x, i) => h("span", { class: "hh", text: i % 3 === 0 ? x : "" })),
+    ...cells.map(c => h("span", { class: ["c", c.cls, c.hh === hh && "sel"].filter(Boolean).join(" "),
+      title: c.text, "data-text": c.text })));
+  const tip = h("p", { class: "camtip", role: "status", text: "" });
+  grid.addEventListener("click", e => {
+    const c = e.target.closest(".c");
+    if (!c) return;
+    grid.querySelectorAll(".c.sel").forEach(x => x.classList.remove("sel"));
+    c.classList.add("sel");
+    tip.textContent = c.dataset.text;
+  });
+  box.replaceChildren(h("p", { class: "note", text: `Today so far, ${side.name.replace("To ", "to ")}, by hour · tap a block` }), grid, tip);
 }
 // the usual week for one side, drawn like the bus grid (The whole week): a row per weekday, a square per hour
 // (05 -> 01), coloured by the usual level (past 2 weeks, holidays in); the current hour is outlined.

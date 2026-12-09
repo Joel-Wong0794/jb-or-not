@@ -352,8 +352,20 @@ test("cameraUsualNow: the usual level for this weekday and hour, or null", () =>
   const week = { min_days: 1, to_woodlands: { level, days } };
   const mon1434 = Date.parse("2026-12-07T06:34:00Z");  // Mon 14:34 SGT -> the 14:00 hour
   assert.deepEqual(L.cameraUsualNow(week, "to_woodlands", mon1434),
-    { label: "Busy", cls: "moderate", text: "Usually Busy at this time on a Monday" });
+    { label: "Busy", cls: "moderate", text: "Usually Busy on Mondays at this hour (past 2 weeks)" });
   assert.equal(L.cameraUsualNow(week, "to_woodlands", mon1434 + 30 * 60000), null);  // 15:04: no usual
   assert.equal(L.cameraUsualNow(week, "to_johor", mon1434), null);
   assert.equal(L.cameraUsualNow(null, "to_woodlands", mon1434), null);
+});
+test("cameraToday: today by hour, each the median of its 10-min ratings; hours to come dashed", () => {
+  const raw = [3, 3, 0, null, 2, 2, null, null, null, null, null, null, 1];  // 05:00-06:59 + one slot of 07:00
+  const cells = L.cameraToday({ date: "2026-12-09", start: "05:00", to_woodlands: raw }, "to_woodlands");
+  assert.equal(cells.length, 21);
+  assert.deepEqual(cells.slice(0, 4).map(c => [c.hh, c.v, c.cls]),
+    [["05", 2, "lv2"], ["06", null, ""], ["07", 1, "lv1"], ["08", null, "nil"]]);
+  assert.deepEqual(cells.slice(0, 4).map(c => c.text), ["05:00–06:00: Busy", "06:00–07:00: no reading",
+    "07:00–08:00: Moderate so far", "08:00–09:00: not yet"]);
+  assert.equal(L.cameraToday(null, "to_woodlands"), null);
+  assert.equal(L.cameraToday({ date: "2026-12-09", to_woodlands: [null] }, "to_woodlands"), null);
+  assert.equal(L.cameraToday({ date: "2026-12-09", to_johor: [1] }, "to_woodlands"), null);  // that side missing
 });

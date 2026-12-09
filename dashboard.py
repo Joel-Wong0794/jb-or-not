@@ -1108,8 +1108,35 @@ def camera_json(db_path, now):
         latest = {"slot": slot[11:16], "taken_at": taken.replace(" ", "T"),
                   **{k: {"level": camera_level(v), "label": CAMERA_LEVELS[camera_level(v)], "score": round(v, 2)}
                      for k, v in (("to_johor", j), ("to_woodlands", w))}}
-    week = camera_week(db_path, now)
-    return {"latest": latest, "week": week} if latest or week else None
+    week, today = camera_week(db_path, now), camera_today(db_path, now)
+    return {"latest": latest, "week": week, "today": today} if latest or week or today else None
+
+
+def camera_today(db_path, now):
+    """Today's camera scores for the 'today' strip: one value per 10-min slot of the service day from 05:00 (the
+    page's hour axis) up to the current slot, per direction, as the expected level 0-3 (2 decimals, None where not
+    rated). The page smooths and colours them. None before 05:00 or when nothing is rated yet today."""
+    day = (now - timedelta(hours=SERVICE_DAY_START_HOUR)).date()
+    start = datetime.combine(day, datetime.min.time()) + timedelta(hours=5)
+    if now < start:
+        return None
+    n = int((now - start).total_seconds() // 600) + 1
+    try:
+        con = sqlite3.connect(db_path, timeout=30)
+        try:
+            rows = con.execute("SELECT slot, to_johor, to_woodlands FROM camera_ratings WHERE slot >= ? AND slot <= ?",
+                               (f"{start:%Y-%m-%d %H:%M:%S}", f"{now:%Y-%m-%d %H:%M:%S}")).fetchall()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+    out = {"date": str(day), "start": "05:00", "to_johor": [None] * n, "to_woodlands": [None] * n}
+    for slot, j, w in rows:
+        i = int((datetime.fromisoformat(slot) - start).total_seconds() // 600)
+        for side, v in (("to_johor", j), ("to_woodlands", w)):
+            if 0 <= i < n and v is not None:
+                out[side][i] = round(min(3.0, max(0.0, v)), 2)
+    return out if any(v is not None for v in out["to_johor"] + out["to_woodlands"]) else None
 
 
 def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):

@@ -338,5 +338,22 @@ export function cameraUsualNow(week, side, nowMs) {
   const day = WEEKDAYS[(new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7];
   const { v } = camHour(s, day, Math.floor(min / 60));
   if (v === null) return null;
-  return { label: CAM_LEVELS[v], cls: CAM_CLASS[v] || "none", text: `Usually ${CAM_LEVELS[v]} at this time on a ${DAY_FULL[day]}` };
+  return { label: CAM_LEVELS[v], cls: CAM_CLASS[v] || "none", text: `Usually ${CAM_LEVELS[v]} on ${DAY_FULL[day]}s at this hour (past 2 weeks)` };
+}
+
+// Today so far under the cameras, in the usual week's hour blocks: per hour (05 -> 01) the median of that hour's
+// 10-min ratings (data.camera.today, from 05:00) as a level. [{ hh, v, cls, text }]; cls "nil" = an hour still
+// to come. null without a reading today on that side.
+const median = xs => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+export function cameraToday(today, side) {
+  const raw = today && today[side];
+  if (!raw || !raw.some(x => x !== null && x !== undefined)) return null;
+  return HOURS.map((hh, k) => {
+    const head = `${hourLabel(hh)}: `;
+    if (k * 6 >= raw.length) return { hh, v: null, cls: "nil", text: head + "not yet" };
+    const got = raw.slice(k * 6, k * 6 + 6).filter(x => x !== null && x !== undefined);
+    if (!got.length) return { hh, v: null, cls: "", text: head + "no reading" };
+    const v = Math.min(3, Math.max(0, Math.round(median(got))));
+    return { hh, v, cls: `lv${v}`, text: head + CAM_LEVELS[v] + (k * 6 + 6 > raw.length ? " so far" : "") };
+  });
 }
