@@ -124,8 +124,7 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .hours .fill.quick { background: var(--quick); } .hours .fill.usual { background: var(--usual); }
 .hours .fill.slow { background: var(--slow); }
 .hours .hr.rough .fill { opacity: .5; }
-.hours .hr.sel, .hours.deps .hr { cursor: default; }
-.hours.deps .hr { min-height: 30px; }
+.hours .hr.sel { cursor: default; }
 .hours .hr.sel { outline: 2px solid var(--ink); outline-offset: -2px; background: var(--tile); }
 /* the day's hours across: one column per hour, value on top, bar growing up, hour label below */
 .hours.across { flex-direction: row; align-items: stretch; gap: 1px; }

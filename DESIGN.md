@@ -189,7 +189,7 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 
 A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first. From 1024 px wide (laptops, desktops) the column fills the whole screen (16px side padding, no maximum); everything inside already scales with the width, except the cameras, which stop at 900px each.
 
-- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction) → warning lines → **Traffic condition** (live cameras, "Usually <level> at this time on a <weekday>" line, usual traffic fold) → **Bus status** (bus picker, hour strip, How to read this, Plan your day: Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer. A round (?) button floats bottom-right on every screen.
+- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction) → warning lines → **Traffic condition** (live cameras, "Usually <level> at this time on a <weekday>" line, usual traffic fold) → **Bus status** (bus picker, hour strip, How to read this, Plan your day: Wait / Ride choice, week grid, days, hour by hour, More detail (Crossing tab only), data calendar) → footer. A round (?) button floats bottom-right on every screen.
 - **Sticky bar:** the direction toggle stays at the top while scrolling. The bus picker is the first thing in Bus status and pins just under it while that section is on screen (CSS sticky inside the section; its offset is the direction bar's measured height).
 - **Headings:** the two blocks are `h2` at 22px in white on a solid **blue** band (`secband` #3a5a80 slate blue, both themes; white text 7.1:1) running edge to edge across the screen, text lined up with the content. Same blue for both blocks; blue is not a status colour; Live cameras, Now and next 3 hours and Plan your day are `h3` at 18px; titles inside Plan your day are `h4` at 15px in `ink2`.
 - **Usual-now line:** under the cameras, bold, a 12px dot in the level colour (Clear and Moderate green, Busy amber, Jammed red) plus the word. Hidden when the usual week has no value for this weekday and hour.
@@ -245,7 +245,7 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 - The picked day runs **across** the screen, one column per hour (05 → 01), like "popular times": the minutes sit on top of each bar (11px), the bar grows up from a 150px track, the hour is written underneath every 3 hours and for the picked hour (never two labels side by side). The whole day fits a 375px phone without scrolling. Columns are narrow (~15px) but 190px tall, so they stay tappable. "Hour you leave (24-h clock) →" under them, and the key sentence repeats below, so every colour has its word nearby.
 - Bar 12px tall, 3px radius, in the status colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
 - The picked hour has a 2px ink outline; tapping a row shows its full text underneath.
-- Buses per hour (More detail, Wait) stays a list of rows (30px), in the neutral `usual` colour, scaled to that day.
+- More detail (14-day heatmap) shows only on the Crossing tab; the Bus Interval tab has none (buses seen per hour repeated the interval and undercounted it).
 
 ### Heatmap and data calendar
 - Heatmap: 16px-tall cells, 2px radius, in the status colours, with a Quick / Moderate / Slow key; the selected cell has a 2px ink outline.

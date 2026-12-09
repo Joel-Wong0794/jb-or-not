@@ -317,34 +317,17 @@ function renderHours(page, g) {
     kind === "ride" && g.best_text[day] ? h("p", { class: "fastslow", text: g.best_text[day] }) : null].filter(Boolean));
 }
 
-// More detail (folded): buses seen leaving per hour on Wait, the last 14 days on Ride. Filled when open (a closed
-// fold has no width for the chart); the fold itself stays put between renders, so it stays open.
+// More detail (folded, Crossing tab only): the last 14 days. Filled when open (a closed fold has no width for the
+// chart); the fold itself stays put between renders, so it stays open.
 let moreKey = "";  // what the fold shows; redrawn only when that changes, so a tapped square keeps its caption
 function renderMore(page, g) {
-  const box = $("#more .morebody");
-  if (!$("#more").open) { box.replaceChildren(); moreKey = ""; return; }
+  const fold = $("#more"), box = $("#more .morebody");
+  fold.hidden = state.tab !== "ride";
+  if (fold.hidden || !fold.open) { box.replaceChildren(); moreKey = ""; return; }
   const key = [state.dir, state.grp, state.day, state.tab, version].join("|");
   if (key === moreKey) return;
   moreKey = key;
-  if (state.tab === "ride") { box.replaceChildren(...heatmapParts(page, g)); return; }
-  const deps = g.departures[state.day];
-  box.replaceChildren(h("p", { class: "note", text: `Based on buses seen leaving per hour, ${L.DAY_NAMES[state.day]} (at least)` }),
-    deps ? depBars(deps) : h("p", { class: "note", text: "No departures seen yet." }));
-}
-
-// ---------- buses per hour (plain bars, same rows as the hours list) ----------
-
-// buses seen leaving per hour on the picked day (a lower bound): one row per hour, bar scaled to the day's busiest
-function depBars(deps) {
-  const top = Math.max(0, ...L.HOURS.map(hh => deps[hh] || 0));
-  return h("div", { class: "hours deps", role: "list", "aria-label": "Buses seen leaving per hour" },
-    ...L.HOURS.map(hh => {
-      const v = deps[hh], text = v === undefined ? "—" : v.toFixed(1);
-      return h("div", { class: "hr", role: "listitem", "aria-label": `${hh}:00, at least ${text} buses` },
-        h("span", { class: "hh", text: `${hh}:00` }),
-        h("span", { class: "track" }, h("span", { class: "fill usual", style: `width:${top && v ? Math.round(v / top * 100) : 0}%` })),
-        h("span", { class: "v", text }));
-    }));
+  box.replaceChildren(...heatmapParts(page, g));
 }
 
 // ---------- cameras ----------
