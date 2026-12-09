@@ -1145,7 +1145,8 @@ def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
     CAMERA_WEEK_MIN days), and how many days it is from. Hourly, not per 10 min: ~12 readings a square instead
     of ~2, so one odd picture can't flip a colour, and it matches the hourly bus grid. Every day counts, public
     holidays included (it is what the road did in the last two weeks); `holiday` names, per weekday and hour, a
-    public holiday that is in that square, for the tap caption. None before there is any rating."""
+    public holiday that is in that square, for the tap caption. `score` = the hour's average score (0-3, 2 decimals),
+    which the page blends into a colour between the two nearest levels. None before there is any rating."""
     first = (now - timedelta(days=days)).date()
     try:
         con = sqlite3.connect(db_path, timeout=30)
@@ -1168,17 +1169,20 @@ def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
     df["hr"] = df.slot.str[11:13].astype(int)
     out = {"from": str(first), "to": str(now.date() - timedelta(days=1)), "min_days": CAMERA_WEEK_MIN}
     for side in ("to_johor", "to_woodlands"):
-        g = df.dropna(subset=[side]).groupby(["wd", "hr"]).agg(median=(side, "median"), count=("date", "nunique"))
-        lv, n = {}, {}
+        g = df.dropna(subset=[side]).groupby(["wd", "hr"]).agg(median=(side, "median"), mean=(side, "mean"),
+                                                                 count=("date", "nunique"))
+        lv, n, sc = {}, {}, {}
         for wd in WEEKDAYS:
             med = [g.loc[(wd, hr), "median"] if (wd, hr) in g.index else None for hr in range(24)]
             cnt = [int(g.loc[(wd, hr), "count"]) if (wd, hr) in g.index else 0 for hr in range(24)]
             lv[wd] = [camera_level(m) if k >= CAMERA_WEEK_MIN else None for m, k in zip(med, cnt)]
             n[wd] = cnt
+            sc[wd] = [round(min(3.0, max(0.0, float(g.loc[(wd, hr), "mean"]))), 2)
+                      if (wd, hr) in g.index and cnt[hr] >= CAMERA_WEEK_MIN else None for hr in range(24)]
         hol = {}
         for (wd, hr), names_ in df.dropna(subset=[side, "hol"]).groupby(["wd", "hr"]).hol:
             hol.setdefault(wd, [None] * 24)[hr] = ", ".join(sorted(set(names_)))
-        out[side] = {"level": lv, "days": n, "holiday": hol}
+        out[side] = {"level": lv, "days": n, "score": sc, "holiday": hol}
     return out
 
 

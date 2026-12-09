@@ -304,13 +304,30 @@ export function sgtClock(nowMs) {
   const t = new Date(nowMs + 8 * 3600e3);
   return { date: t.toISOString().slice(0, 10), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
 }
-// The usual week from the camera (data.camera.week, built by dashboard.camera_week): the level (0-3) and days for
-// one side ("to_johor" or "to_woodlands"), weekday (calendar day) and hour. A week from before the hourly change
-// has 144 ten-min values a day: an hour is then the middle of its six levels.
+// Blended colour for a camera score (0-3, an average): a mix of the two nearest level colours (--cam0..3 in
+// app.css), e.g. 2.4 = 60% Busy, 40% Jammed. Average, not the middle reading: an hour that was half Busy, half
+// Jammed shows between the two instead of jumping to one.
+export function camBlend(score) {
+  const x = Math.min(3, Math.max(0, score)), i = Math.min(2, Math.floor(x)), f = Math.round((x - i) * 100);
+  return `color-mix(in oklab, var(--cam${i}) ${100 - f}%, var(--cam${i + 1}))`;
+}
+// Words for a blended score: the nearest level, plus where it leans when it is a quarter level or more away.
+export function camWords(score) {
+  const l = Math.min(3, Math.max(0, Math.round(score))), d = score - l;
+  return CAM_LEVELS[l] + (Math.abs(d) >= 0.25 && l + Math.sign(d) >= 0 && l + Math.sign(d) <= 3 ? `, towards ${CAM_LEVELS[l + Math.sign(d)]}` : "");
+}
+// The usual week from the camera (data.camera.week, built by dashboard.camera_week) for one side ("to_johor" or
+// "to_woodlands"), weekday (calendar day) and hour: the score (the hour's average; from the level when the data
+// has no averages), its level (0-3) and days. A week from before the hourly change has 144 ten-min values a day:
+// an hour is then the middle of its six levels.
 function camHour(s, day, hr) {
   const lv = s.level[day] || [], dn = s.days[day] || [], per = lv.length / 24 || 1;
+  const sc = s.score && s.score[day] && per === 1 ? s.score[day][hr] : null;
   const v = lv.slice(hr * per, hr * per + per).filter(x => x !== null && x !== undefined).sort((x, y) => x - y);
-  return { v: v.length ? v[Math.floor((v.length - 1) / 2)] : null, n: Math.max(0, ...dn.slice(hr * per, hr * per + per)) };
+  const n = Math.max(0, ...dn.slice(hr * per, hr * per + per));
+  if (sc !== null && sc !== undefined) return { v: Math.min(3, Math.max(0, Math.round(sc))), s: sc, n };
+  const mid = v.length ? v[Math.floor((v.length - 1) / 2)] : null;
+  return { v: mid, s: mid, n };
 }
 // The usual week laid out like the bus grid (weekGrid): a row per weekday, a cell per hour on HOURS (05 -> 01);
 // 00 and 01 are that day's night, so they come from the next calendar day. Cell = { hh, v (level or null), n (days),
@@ -320,11 +337,11 @@ export function cameraWeek(week, side) {
   const s = week && week[side];
   if (!s) return [];
   return WEEKDAYS.map((day, di) => ({ day, cells: HOURS.map(hh => {
-    const hr = Number(hh), cal = hr < 5 ? WEEKDAYS[(di + 1) % 7] : day, { v, n } = camHour(s, cal, hr);
+    const hr = Number(hh), cal = hr < 5 ? WEEKDAYS[(di + 1) % 7] : day, { v, s: sc, n } = camHour(s, cal, hr);
     const head = `${DAY_NAMES[day]}, ${hourLabel(hh)}: `, hol = ((s.holiday || {})[cal] || [])[hr];
-    return { hh, v, n, cls: v === null ? "" : `lv${v}`,
+    return { hh, v, n, cls: v === null ? "" : `lv${v}`, bg: v === null ? undefined : camBlend(sc),
       text: head + (v === null ? "no reading yet"
-        : `usually ${CAM_LEVELS[v]}, from ${plural(n, "day")}${hol ? `, incl. ${hol}` : ""}`) };
+        : `usually ${camWords(sc)}, from ${plural(n, "day")}${hol ? `, incl. ${hol}` : ""}`) };
   }) }));
 }
 // The usual level for the current Singapore weekday and hour on one side (from the usual week), for the line
@@ -341,10 +358,9 @@ export function cameraUsualNow(week, side, nowMs) {
   return { label: CAM_LEVELS[v], cls: CAM_CLASS[v] || "none", text: `Usually ${CAM_LEVELS[v]} on ${DAY_FULL[day]}s at this hour (past 2 weeks)` };
 }
 
-// Today so far under the cameras, in the usual week's hour blocks: per hour (05 -> 01) the median of that hour's
-// 10-min ratings (data.camera.today, from 05:00) as a level. [{ hh, v, cls, text }]; cls "nil" = an hour still
-// to come. null without a reading today on that side.
-const median = xs => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+// Today so far under the cameras, in the usual week's hour blocks: per hour (05 -> 01) the average of that hour's
+// 10-min ratings (data.camera.today, from 05:00), blended into a colour. [{ hh, v, bg, cls, text }]; cls "nil" =
+// an hour still to come. null without a reading today on that side.
 export function cameraToday(today, side) {
   const raw = today && today[side];
   if (!raw || !raw.some(x => x !== null && x !== undefined)) return null;
@@ -353,7 +369,7 @@ export function cameraToday(today, side) {
     if (k * 6 >= raw.length) return { hh, v: null, cls: "nil", text: head + "not yet" };
     const got = raw.slice(k * 6, k * 6 + 6).filter(x => x !== null && x !== undefined);
     if (!got.length) return { hh, v: null, cls: "", text: head + "no reading" };
-    const v = Math.min(3, Math.max(0, Math.round(median(got))));
-    return { hh, v, cls: `lv${v}`, text: head + CAM_LEVELS[v] + (k * 6 + 6 > raw.length ? " so far" : "") };
+    const sc = got.reduce((a, b) => a + b, 0) / got.length, v = Math.min(3, Math.max(0, Math.round(sc)));
+    return { hh, v, bg: camBlend(sc), cls: `lv${v}`, text: head + camWords(sc) + (k * 6 + 6 > raw.length ? " so far" : "") };
   });
 }

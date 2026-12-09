@@ -171,6 +171,8 @@ def test_camera_week_median_per_weekday_and_hour(tmp_path):
     # the hour's median over every reading of both Mondays (0.2, 0.4, 1.2, 2.6 -> 0.8), from 2 days
     assert w["to_johor"]["level"]["Mon"][8] == 1 and w["to_johor"]["days"]["Mon"][8] == 2
     assert w["to_woodlands"]["level"]["Mon"][8] == 3
+    # and the hour's average (0.2 + 0.4 + 1.2 + 2.6) / 4 = 1.1, for the blended colour on the page
+    assert w["to_johor"]["score"]["Mon"][8] == 1.1 and w["to_johor"]["score"]["Tue"][8] is None
     assert w["to_johor"]["days"]["Tue"][8] == 0 and w["to_johor"]["level"]["Tue"][8] is None
     assert w["to_johor"]["days"]["Wed"][9] == 1 and w["to_johor"]["level"]["Wed"][9] == 2  # one day is enough
     assert len(w["to_johor"]["level"]["Sun"]) == 24 and w["to"] == "2026-12-06"

@@ -301,6 +301,7 @@ test("cameraWeek: 7 rows on the bus grid's hours (05-01, after midnight from the
   assert.equal(rows[5].day, "Sat");
   assert.deepEqual(rows[5].cells.map(c => c.hh), L.HOURS);
   const c14 = rows[5].cells[L.HOURS.indexOf("14")];
+  assert.equal(c14.bg, L.camBlend(3));  // no averages in the data (older build): blend from the level
   assert.deepEqual([c14.v, c14.cls, c14.text], [3, "lv3", "Saturday, 14:00–15:00: usually Jammed, from 4 days"]);
   assert.equal(rows[5].cells[L.HOURS.indexOf("15")].text, "Saturday, 15:00–16:00: no reading yet");
   const c00 = rows[5].cells[L.HOURS.indexOf("00")];  // Saturday night = Sunday 00:00 on the calendar
@@ -317,6 +318,25 @@ test("cameraWeek: a square with a public holiday in it says so", () => {
   const cells = L.cameraWeek({ to_johor: { level, days, holiday } }, "to_johor")[4].cells;
   assert.equal(cells[L.HOURS.indexOf("09")].text, "Friday, 09:00–10:00: usually Busy, from 2 days, incl. Christmas Day (25 Dec)");
   assert.equal(cells[L.HOURS.indexOf("10")].text, "Friday, 10:00–11:00: usually Moderate, from 1 day");
+});
+test("camBlend / camWords: a colour between the two nearest levels, and words for it", () => {
+  assert.equal(L.camBlend(0), "color-mix(in oklab, var(--cam0) 100%, var(--cam1))");
+  assert.equal(L.camBlend(2.4), "color-mix(in oklab, var(--cam2) 60%, var(--cam3))");
+  assert.equal(L.camBlend(3), "color-mix(in oklab, var(--cam2) 0%, var(--cam3))");
+  assert.equal(L.camBlend(3.4), L.camBlend(3));  // clipped
+  assert.equal(L.camWords(2.4), "Busy, towards Jammed");
+  assert.equal(L.camWords(1.6), "Busy, towards Moderate");
+  assert.equal(L.camWords(2.1), "Busy");
+  assert.equal(L.camWords(0), "Clear");
+});
+test("cameraWeek: with averages, the square is blended and the caption follows the average", () => {
+  const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(null)]));
+  const days = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(0)]));
+  const score = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(24).fill(null)]));
+  level.Tue[8] = 3; score.Tue[8] = 2.4; days.Tue[8] = 2;
+  const c = L.cameraWeek({ to_johor: { level, days, score } }, "to_johor")[1].cells[L.HOURS.indexOf("08")];
+  assert.deepEqual([c.v, c.bg, c.text], [2, L.camBlend(2.4), "Tuesday, 08:00–09:00: usually Busy, towards Jammed, from 2 days"]);
+  assert.equal(L.cameraUsualNow({ to_johor: { level, days, score } }, "to_johor", Date.parse("2026-12-08T00:30:00Z")).label, "Busy");
 });
 test("cameraWeek: an older 10-min week (144 per day) is read per hour too", () => {
   const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
@@ -357,12 +377,13 @@ test("cameraUsualNow: the usual level for this weekday and hour, or null", () =>
   assert.equal(L.cameraUsualNow(week, "to_johor", mon1434), null);
   assert.equal(L.cameraUsualNow(null, "to_woodlands", mon1434), null);
 });
-test("cameraToday: today by hour, each the median of its 10-min ratings; hours to come dashed", () => {
-  const raw = [3, 3, 0, null, 2, 2, null, null, null, null, null, null, 1];  // 05:00-06:59 + one slot of 07:00
+test("cameraToday: today by hour, each the average of its 10-min ratings (blended colour); hours to come dashed", () => {
+  const raw = [3, 3, 0, null, 3, 2, null, null, null, null, null, null, 1];  // 05:00-06:59 + one slot of 07:00
   const cells = L.cameraToday({ date: "2026-12-09", start: "05:00", to_woodlands: raw }, "to_woodlands");
   assert.equal(cells.length, 21);
-  assert.deepEqual(cells.slice(0, 4).map(c => [c.hh, c.v, c.cls]),
-    [["05", 2, "lv2"], ["06", null, ""], ["07", 1, "lv1"], ["08", null, "nil"]]);
+  // 05: average 2.2 (the middle reading would be 3)
+  assert.deepEqual(cells.slice(0, 4).map(c => [c.hh, c.v, c.cls, c.bg]),
+    [["05", 2, "lv2", L.camBlend(2.2)], ["06", null, "", undefined], ["07", 1, "lv1", L.camBlend(1)], ["08", null, "nil", undefined]]);
   assert.deepEqual(cells.slice(0, 4).map(c => c.text), ["05:00–06:00: Busy", "06:00–07:00: no reading",
     "07:00–08:00: Moderate so far", "08:00–09:00: not yet"]);
   assert.equal(L.cameraToday(null, "to_woodlands"), null);
