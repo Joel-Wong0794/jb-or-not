@@ -245,6 +245,7 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 - The picked day runs **across** the screen, one column per hour (05 → 01), like "popular times": the minutes sit on top of each bar (11px), the bar grows up from a 150px track, the hour is written underneath every 3 hours and for the picked hour (never two labels side by side). The whole day fits a 375px phone without scrolling. Columns are narrow (~15px) but 190px tall, so they stay tappable. "Hour you leave (24-h clock) →" under them, and the key sentence repeats below, so every colour has its word nearby.
 - Bar 12px tall, 3px radius, in the status colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
 - The picked hour has a 2px ink outline; tapping a row shows its full text underneath.
+- Each chart (camera today, camera week, whole week, hour by hour, 14-day heatmap) sits in a faint 1px `--line` box, radius 12, padding 10/12.
 - More detail (14-day heatmap) shows only on the Crossing tab; the Bus Interval tab has none (buses seen per hour repeated the interval and undercounted it).
 
 ### Heatmap and data calendar

@@ -253,3 +253,10 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 .about .close { width: 100%; margin-top: 8px; color: var(--ink); }
 
 
+
+/* each chart (with its heading, axis and key) in a faint rounded box, so it reads as one unit */
+#camtoday, #camrate, #week, #hours, #more .morebody { border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 12px; margin-top: 8px; }
+#camtoday:empty, #camrate:empty, #week:empty, #hours:empty, #more .morebody:empty { display: none; }
+#camtoday > :first-child, #camrate > :first-child, #week > :first-child, #hours > :first-child,
+#more .morebody > :first-child { margin-top: 0; }
