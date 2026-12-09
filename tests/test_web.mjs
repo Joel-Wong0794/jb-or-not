@@ -125,7 +125,7 @@ test("strip at 18:20 on a Friday: live now, then the usual for 19, 20, 21", () =
   // Friday's usual: ride 12 min (hours 21, 17, 12, 5, 4), gap 7 (6, 7, 9)
   assert.deepEqual([b[0].ride, b[0].gap, b[0].status.key, b[0].gapStatus.word, b[0].basis], [22, 6, "slow", "Usual", "7 trips"]);
   assert.deepEqual([b[1].ride, b[1].gap, b[1].status.key, b[1].basis, b[1].rough], [17, 7, "slow", "4 days", false]);
-  assert.deepEqual([b[2].basis, b[2].rough, b[2].status.key, b[2].gapStatus.key], ["2 days · rough", true, "usual", "usual"]);
+  assert.deepEqual([b[2].basis, b[2].rough, b[2].status.key, b[2].gapStatus.key], ["2 days", true, "usual", "usual"]);
   assert.deepEqual([b[3].ride, b[3].basis], [null, "Not enough data yet"]);
 });
 
@@ -239,12 +239,12 @@ test("whole week grid: one row per weekday, one cell per hour, each against its 
   const mon13 = rows[0].cells.find(c => c.hh === "13");
   assert.equal(mon13.status.key, "usual");  // 9.6 shows as 10 min: within 3 of 12
   assert.equal(mon13.rough, true);
-  assert.match(mon13.text, /from 2 days · rough$/);
+  assert.match(mon13.text, /from 2 days$/);
   const empty = rows[1].cells[0];
   assert.equal(empty.status, null);
   assert.equal(empty.text, "Tuesday, 05:00–06:00: not enough data yet");
   // Saturday's only hour is its own usual, so the same 12 min that is Usual on Monday is Usual here too
-  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min (Usual), from 1 day · rough");
+  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min (Usual), from 1 day");
   assert.equal(L.weekGrid({}, rules).length, 7);  // no typical yet: empty rows, no crash
 });
 
@@ -272,7 +272,7 @@ test("whole week grid for the Waiting tab: the gap between buses, only where it 
   const c7 = fri.find(c => c.hh === "07"), c22 = fri.find(c => c.hh === "22");
   assert.deepEqual([c7.value, c7.status.key], [4, "quick"]);
   assert.equal(c7.text, "Friday, 07:00–08:00: a bus every 4 min (More often), from 4 days");
-  assert.equal(c22.text, "Friday, 22:00–23:00: a bus every 15 min (Less often), from 2 days · rough");
+  assert.equal(c22.text, "Friday, 22:00–23:00: a bus every 15 min (Less often), from 2 days");
   const hidden = L.weekGrid({ ...g, gap_shown: false }, rules, "gap");
   assert.ok(hidden.every(r => r.cells.every(c => c.value === null)));  // e.g. 950 JB -> SG: no gap figures
   assert.equal(L.weekGrid(g, rules)[4].cells.find(c => c.hh === "07").value, 30);  // default: the ride

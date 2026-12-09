@@ -212,7 +212,7 @@ function fillUsual(b, s, g, rules, day) {
   if (s && s.ride) {
     const rough = s.ride.days < rules.min_days;
     Object.assign(b, { kind: "usual", ride: s.ride.median, rough,
-      basis: plural(s.ride.days, "day") + (rough ? " · rough" : "") });
+      basis: plural(s.ride.days, "day") });
   } else b.basis = "Not enough data yet";
   if (g.gap_shown && s && s.gap) b.gap = s.gap.median;
   return rate(b, g, day);
@@ -254,7 +254,7 @@ function cellOf(g, day, hh, kind, rules, base) {
   const rough = s.days < rules.min_days, status = statusOf(value, base, kind);
   const what = kind === "gap" ? `a bus every ${minText(value)}` : minText(value);
   return { hh, value, status, rough,
-    text: `${head}${what} (${status.word}), from ${plural(s.days, "day")}${rough ? " · rough" : ""}` };
+    text: `${head}${what} (${status.word}), from ${plural(s.days, "day")}` };
 }
 
 // Plan your day's list: one day hour by hour. width = the bar, in % of the largest figure of this bus over the
