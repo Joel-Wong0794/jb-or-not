@@ -198,6 +198,8 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 /* cameras + viewer (as V1) */
 .camfold[hidden], .camlabel[hidden], .camusual[hidden] { display: none; }
 .camusual { margin: 10px 0 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.camusual .camlv { font-size: 1.2em; font-weight: 750; text-decoration: underline 3px; text-underline-offset: 4px;
+  text-decoration-skip-ink: none; }
 .camdot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--line); }
 .camdot.quick { background: var(--quick); } .camdot.moderate { background: var(--moderate); }
 .camdot.slow { background: var(--slow); }

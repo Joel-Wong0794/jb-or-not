@@ -374,7 +374,10 @@ function renderCamRating() {
   }
   const usual = L.cameraUsualNow(cam && cam.week, side.key, Date.now()), line = $("#camusual");
   line.hidden = !usual;
-  if (usual) line.replaceChildren(h("span", { class: `camdot ${usual.cls}`, style: `background: ${usual.bg}` }), usual.text);
+  // the level words stand out: larger, underlined in the same blended colour as the grid square
+  if (usual) line.replaceChildren(h("span", { class: `camdot ${usual.cls}`, style: `background: ${usual.bg}` }),
+    h("span", {}, "Usually ", h("strong", { class: "camlv", style: `text-decoration-color: ${usual.bg}`, text: usual.label }),
+      ` ${usual.when}`));
   camToday(L.cameraToday(cam && cam.today, side.key), side);
   const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
   fold.hidden = !week.length;
