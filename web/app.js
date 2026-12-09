@@ -261,7 +261,7 @@ function heatKey(kind = "ride") {
   const words = kind === "gap" ? ["More often", "Usual", "Less often"] : ["Quicker", "Usual", "Slower"];
   return h("div", { class: "heatkey" }, h("span", { text: kind === "gap" ? "Buses come…" : "The ride is…" }),
     ...["quick", "usual", "slow"].map((k, i) => h("span", {}, h("i", { class: k }), words[i])),
-    h("span", { class: "then", text: "…than on a usual hour of that weekday" }));
+    h("span", { class: "then", text: "…than on a usual hour of that day" }));
 }
 
 // The whole week: the usual figure for every weekday and hour (past 4 weeks), for the choice above it
