@@ -132,7 +132,7 @@ function renderBar() {
 }
 
 
-// One block (strip hour or Typical): "Bus every" as the big number where the gap is shown, then "Ride across N min";
+// One block (strip hour or Typical): "Bus every" as the big number where the gap is shown, then "Crossing N min";
 // else the ride is the big number. Each figure carries its own word (More often / Usual / Less often for the gap,
 // Quicker / Usual / Slower for the ride: against this weekday's usual, logic.statusOf); the top border follows the
 // big number.
@@ -141,24 +141,27 @@ function blockEl(b, { button = false, src = true } = {}) {
   const lead = b.lead === "gap" ? b.gapStatus : b.status;
   const cls = ["blk", lead ? lead.key : "none", b.rough ? "rough" : ""].filter(Boolean).join(" ");
   const word = st => h("span", { class: `st${st ? " " + st.key : ""}`, text: st ? st.word : " " });
-  const from = !src ? "" : ({ live: "live", expected: "expected", usual: "usually" })[b.kind] || "";
+  const from = ({ live: "live", expected: "expected", usual: "usually" })[b.kind] || "";
   const num = v => (v === null ? "—" : String(Math.round(v)));
   const big = (value, what) => [h("span", { class: "lbl", text: what }),
     h("span", { class: "big" }, num(value), value === null ? null : h("small", { text: "min" }))];
-  const rideLine = h("span", { class: "rl2" }, "Ride across ", h("b", { text: `${num(b.ride)} min` }),
+  const rideLine = h("span", { class: "rl2" }, "Crossing ", h("b", { text: `${num(b.ride)} min` }),
     " ", b.status ? word(b.status) : null);
   const label = [b.label, from,
     b.gap === null ? "" : `a bus every ${Math.round(b.gap)} min` + (b.gapStatus ? `, ${b.gapStatus.word}` : ""),
-    b.ride === null ? b.basis : `ride across the Causeway ${num(b.ride)} min` + (b.status ? `, ${b.status.word}` : ""),
+    b.ride === null ? b.basis : `${num(b.ride)} min to cross the Causeway` + (b.status ? `, ${b.status.word}` : ""),
     b.ride === null ? "" : `based on ${b.basis}`].filter(Boolean).join(", ");
   const attrs = button
     ? { type: "button", class: cls, "data-strip": b.hh, disabled: !L.HOURS.includes(b.hh), "aria-label": label }
     : { class: cls + " wide", role: "group", "aria-label": label };
   return h(button ? "button" : "div", attrs,
-    h("span", { class: "t", text: b.label }), src ? h("span", { class: "src", text: from || " " }) : null,
+    // "usually" is the default, so it is only read out (aria-label); "live" / "expected" are shown
+    h("span", { class: "t", text: b.label }),
+    src ? h("span", { class: "src", text: b.kind === "live" || b.kind === "expected" ? from : " " }) : null,
     ...(b.lead === "gap" ? [...big(b.gap, "Bus every"), word(b.gapStatus), rideLine]
-      : [...big(b.ride, "Ride across"), word(b.status)]),
-    h("span", { class: "ba", text: b.basis }));
+      : [...big(b.ride, "Crossing"), word(b.status)]),
+    // no day count or "rough" under a usual figure (clutter): a rough block is drawn faded instead
+    h("span", { class: "ba", text: b.kind === "usual" ? "" : b.basis }));
 }
 
 // Now and next 3 hours: now = live (the hour before the build), later hours = the usual for today's weekday.
@@ -172,8 +175,19 @@ function renderStrip(g) {
   const warn = L.warningText(data.calendar, state.dir);
   $("#warn").hidden = !warn;
   $("#warn").textContent = warn;
-  $("#strip").replaceChildren(...L.stripBlocks(g, { hour: now.hour, day: now.day, rules: data.rules,
-    stale: renderedStale }).map(b => blockEl(b, { button: true })));
+  const blocks = L.stripBlocks(g, { hour: now.hour, day: now.day, rules: data.rules, stale: renderedStale });
+  // the "live" / "expected" line only when a block has one (then every block gets it, to keep the numbers level)
+  const tag = blocks.some(b => b.kind === "live" || b.kind === "expected");
+  $("#strip").replaceChildren(...blocks.map(b => blockEl(b, { button: true, src: tag })));
+  // headline above the strip, from the Now block, drawn like the camera's usual line
+  const hl = L.busHeadline(blocks[0]), line = $("#bushead");
+  line.hidden = !hl;
+  if (hl) {
+    const c = hl.status ? `var(--${hl.status.key})` : "var(--line)";
+    line.replaceChildren(h("span", { class: "camdot", style: `background: ${c}` }),
+      h("span", {}, `${hl.prefix} `, h("strong", { class: "camlv", style: `text-decoration-color: ${c}`, text: hl.main }),
+        hl.status ? h("span", { class: `st ${hl.status.key}`, text: ` (${hl.status.word.toLowerCase()})` }) : null, hl.rest));
+  }
 }
 
 let camsBuilt = false;
@@ -237,7 +251,7 @@ function heatmapParts(page, g) {
     cap.textContent = c.dataset.t;
   });
   return [h("h4", { text: TITLES.heat }),
-    h("p", { class: "note", text: "Ride across the Causeway, by day and hour · ★ public holiday" }),
+    h("p", { class: "note", text: "Time to cross the Causeway, by day and hour · ★ public holiday" }),
     ...(hm.days.length ? [grid, heatKey(), cap] : [h("p", { class: "note", text: "No trips measured yet." })])];
 }
 
@@ -247,14 +261,14 @@ function heatKey(kind = "ride") {
   const words = kind === "gap" ? ["More often", "Usual", "Less often"] : ["Quicker", "Usual", "Slower"];
   return h("div", { class: "heatkey" }, h("span", { text: kind === "gap" ? "Buses come…" : "The ride is…" }),
     ...["quick", "usual", "slow"].map((k, i) => h("span", {}, h("i", { class: k }), words[i])),
-    h("span", { class: "then", text: "…than on a usual hour of that weekday" }));
+    h("span", { class: "then", text: "…than on a usual hour of that day" }));
 }
 
 // The whole week: the usual figure for every weekday and hour (past 4 weeks), for the choice above it
-// (Wait for a bus = the gap between buses, Ride across = the ride). Tap a square to pick that day and hour:
+// (Bus Interval = the gap between buses, Causeway Crossing Duration = the ride). Tap a square to pick that day and hour:
 // the list below shows that day with the hour outlined.
 function renderWeek(g) {
-  const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "ride across";
+  const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "time to cross";
   const today = nowParts().day, rows = L.weekGrid(g, data.rules, kind);
   const grid = h("div", { class: "heat week", role: "grid", "aria-label": `Usual ${what} by weekday and hour` });
   grid.append(h("span", {}), ...L.HOURS.map((hh, i) => h("span", { class: "hh", text: i % 3 === 0 ? hh : "" })));
@@ -299,38 +313,20 @@ function renderHours(page, g) {
   $("#hours").replaceChildren(...[h("h4", { text: `${L.DAY_NAMES[day]}, hour by hour` }),
     h("p", { class: "note", text: kind === "gap" ? `Minutes between buses at the ${page.berth} berth`
       : "Minutes across the Causeway" }),
-    ...(d.any ? [list, axis, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })]),
-    kind === "ride" && g.best_text[day] ? h("p", { class: "fastslow", text: g.best_text[day] }) : null].filter(Boolean));
+    ...(d.any ? [list, axis, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })])]);
 }
 
-// More detail (folded): buses seen leaving per hour on Wait, the last 14 days on Ride. Filled when open (a closed
-// fold has no width for the chart); the fold itself stays put between renders, so it stays open.
+// More detail (folded, Crossing tab only): the last 14 days. Filled when open (a closed fold has no width for the
+// chart); the fold itself stays put between renders, so it stays open.
 let moreKey = "";  // what the fold shows; redrawn only when that changes, so a tapped square keeps its caption
 function renderMore(page, g) {
-  const box = $("#more .morebody");
-  if (!$("#more").open) { box.replaceChildren(); moreKey = ""; return; }
+  const fold = $("#more"), box = $("#more .morebody");
+  fold.hidden = state.tab !== "ride";
+  if (fold.hidden || !fold.open) { box.replaceChildren(); moreKey = ""; return; }
   const key = [state.dir, state.grp, state.day, state.tab, version].join("|");
   if (key === moreKey) return;
   moreKey = key;
-  if (state.tab === "ride") { box.replaceChildren(...heatmapParts(page, g)); return; }
-  const deps = g.departures[state.day];
-  box.replaceChildren(h("p", { class: "note", text: `Buses seen leaving per hour, ${L.DAY_NAMES[state.day]} (at least)` }),
-    deps ? depBars(deps) : h("p", { class: "note", text: "No departures seen yet." }));
-}
-
-// ---------- buses per hour (plain bars, same rows as the hours list) ----------
-
-// buses seen leaving per hour on the picked day (a lower bound): one row per hour, bar scaled to the day's busiest
-function depBars(deps) {
-  const top = Math.max(0, ...L.HOURS.map(hh => deps[hh] || 0));
-  return h("div", { class: "hours deps", role: "list", "aria-label": "Buses seen leaving per hour" },
-    ...L.HOURS.map(hh => {
-      const v = deps[hh], text = v === undefined ? "—" : v.toFixed(1);
-      return h("div", { class: "hr", role: "listitem", "aria-label": `${hh}:00, at least ${text} buses` },
-        h("span", { class: "hh", text: `${hh}:00` }),
-        h("span", { class: "track" }, h("span", { class: "fill usual", style: `width:${top && v ? Math.round(v / top * 100) : 0}%` })),
-        h("span", { class: "v", text }));
-    }));
+  box.replaceChildren(...heatmapParts(page, g));
 }
 
 // ---------- cameras ----------
@@ -369,7 +365,10 @@ function renderCamRating() {
   }
   const usual = L.cameraUsualNow(cam && cam.week, side.key, Date.now()), line = $("#camusual");
   line.hidden = !usual;
-  if (usual) line.replaceChildren(h("span", { class: `camdot ${usual.cls}` }), usual.text);
+  // the level words stand out: larger, underlined in the same blended colour as the grid square
+  if (usual) line.replaceChildren(h("span", { class: `camdot ${usual.cls}`, style: `background: ${usual.bg}` }),
+    h("span", {}, "Usually ", h("strong", { class: "camlv", style: `text-decoration-color: ${usual.bg}`, text: usual.label }),
+      ` ${usual.when}`));
   camToday(L.cameraToday(cam && cam.today, side.key), side);
   const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
   fold.hidden = !week.length;
@@ -379,7 +378,7 @@ function renderCamRating() {
     fold.addEventListener("toggle", () => store.set("camweek", fold.open ? "1" : ""));
   }
   $("#camrate").replaceChildren(...week,
-    ...(week.length ? [h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." })] : []));
+    ...(week.length ? [h("p", { class: "note", text: "General traffic, rated by this site's own model from LTA's live camera. Buses can differ: see 'Bus Status' section." })] : []));
 }
 // today so far for one side, in the usual week's hour blocks (each hour's average, as a blended colour; hours still
 // to come dashed); the current hour is outlined. Tap a block for its hour.
@@ -400,7 +399,7 @@ function camToday(cells, side) {
     c.classList.add("sel");
     tip.textContent = c.dataset.text;
   });
-  box.replaceChildren(h("p", { class: "note", text: `Today so far, ${side.name.replace("To ", "to ")}, by hour · tap a block` }), grid, camKey(), tip);
+  box.replaceChildren(h("p", { class: "note", text: "Today so far, by hour · tap a block" }), grid, camKey(), tip);
 }
 // the usual week for one side, drawn like the bus grid (The whole week): a row per weekday, a square per hour
 // (05 -> 01), coloured by the usual level (past 2 weeks, holidays in); the current hour is outlined.

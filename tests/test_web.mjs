@@ -125,7 +125,7 @@ test("strip at 18:20 on a Friday: live now, then the usual for 19, 20, 21", () =
   // Friday's usual: ride 12 min (hours 21, 17, 12, 5, 4), gap 7 (6, 7, 9)
   assert.deepEqual([b[0].ride, b[0].gap, b[0].status.key, b[0].gapStatus.word, b[0].basis], [22, 6, "slow", "Usual", "7 trips"]);
   assert.deepEqual([b[1].ride, b[1].gap, b[1].status.key, b[1].basis, b[1].rough], [17, 7, "slow", "4 days", false]);
-  assert.deepEqual([b[2].basis, b[2].rough, b[2].status.key, b[2].gapStatus.key], ["2 days · rough", true, "usual", "usual"]);
+  assert.deepEqual([b[2].basis, b[2].rough, b[2].status.key, b[2].gapStatus.key], ["2 days", true, "usual", "usual"]);
   assert.deepEqual([b[3].ride, b[3].basis], [null, "Not enough data yet"]);
 });
 
@@ -239,12 +239,12 @@ test("whole week grid: one row per weekday, one cell per hour, each against its 
   const mon13 = rows[0].cells.find(c => c.hh === "13");
   assert.equal(mon13.status.key, "usual");  // 9.6 shows as 10 min: within 3 of 12
   assert.equal(mon13.rough, true);
-  assert.match(mon13.text, /from 2 days · rough$/);
+  assert.match(mon13.text, /from 2 days$/);
   const empty = rows[1].cells[0];
   assert.equal(empty.status, null);
   assert.equal(empty.text, "Tuesday, 05:00–06:00: not enough data yet");
   // Saturday's only hour is its own usual, so the same 12 min that is Usual on Monday is Usual here too
-  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min (Usual), from 1 day · rough");
+  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min (Usual), from 1 day");
   assert.equal(L.weekGrid({}, rules).length, 7);  // no typical yet: empty rows, no crash
 });
 
@@ -272,7 +272,7 @@ test("whole week grid for the Waiting tab: the gap between buses, only where it 
   const c7 = fri.find(c => c.hh === "07"), c22 = fri.find(c => c.hh === "22");
   assert.deepEqual([c7.value, c7.status.key], [4, "quick"]);
   assert.equal(c7.text, "Friday, 07:00–08:00: a bus every 4 min (More often), from 4 days");
-  assert.equal(c22.text, "Friday, 22:00–23:00: a bus every 15 min (Less often), from 2 days · rough");
+  assert.equal(c22.text, "Friday, 22:00–23:00: a bus every 15 min (Less often), from 2 days");
   const hidden = L.weekGrid({ ...g, gap_shown: false }, rules, "gap");
   assert.ok(hidden.every(r => r.cells.every(c => c.value === null)));  // e.g. 950 JB -> SG: no gap figures
   assert.equal(L.weekGrid(g, rules)[4].cells.find(c => c.hh === "07").value, 30);  // default: the ride
@@ -336,7 +336,10 @@ test("cameraWeek: with averages, the square is blended and the caption follows t
   level.Tue[8] = 3; score.Tue[8] = 2.4; days.Tue[8] = 2;
   const c = L.cameraWeek({ to_johor: { level, days, score } }, "to_johor")[1].cells[L.HOURS.indexOf("08")];
   assert.deepEqual([c.v, c.bg, c.text], [2, L.camBlend(2.4), "Tuesday, 08:00–09:00: usually Busy, towards Jammed, from 2 days"]);
-  assert.equal(L.cameraUsualNow({ to_johor: { level, days, score } }, "to_johor", Date.parse("2026-12-08T00:30:00Z")).label, "Busy");
+  // the line under the cameras says the same as the square, with the same blended dot (Tue 08:30 SGT)
+  assert.deepEqual(L.cameraUsualNow({ to_johor: { level, days, score } }, "to_johor", Date.parse("2026-12-08T00:30:00Z")),
+    { label: "Busy, towards Jammed", cls: "moderate", bg: L.camBlend(2.4), when: "on Tuesdays at this hour",
+      text: "Usually Busy, towards Jammed on Tuesdays at this hour" });
 });
 test("cameraWeek: an older 10-min week (144 per day) is read per hour too", () => {
   const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
@@ -372,7 +375,8 @@ test("cameraUsualNow: the usual level for this weekday and hour, or null", () =>
   const week = { min_days: 1, to_woodlands: { level, days } };
   const mon1434 = Date.parse("2026-12-07T06:34:00Z");  // Mon 14:34 SGT -> the 14:00 hour
   assert.deepEqual(L.cameraUsualNow(week, "to_woodlands", mon1434),
-    { label: "Busy", cls: "moderate", text: "Usually Busy on Mondays at this hour (past 2 weeks)" });
+    { label: "Busy", cls: "moderate", bg: L.camBlend(2), when: "on Mondays at this hour",
+      text: "Usually Busy on Mondays at this hour" });
   assert.equal(L.cameraUsualNow(week, "to_woodlands", mon1434 + 30 * 60000), null);  // 15:04: no usual
   assert.equal(L.cameraUsualNow(week, "to_johor", mon1434), null);
   assert.equal(L.cameraUsualNow(null, "to_woodlands", mon1434), null);
@@ -389,4 +393,19 @@ test("cameraToday: today by hour, each the average of its 10-min ratings (blende
   assert.equal(L.cameraToday(null, "to_woodlands"), null);
   assert.equal(L.cameraToday({ date: "2026-12-09", to_woodlands: [null] }, "to_woodlands"), null);
   assert.equal(L.cameraToday({ date: "2026-12-09", to_johor: [1] }, "to_woodlands"), null);  // that side missing
+});
+
+test("busHeadline: one line from the Now block, lead figure first with its status word", () => {
+  const usual = { key: "usual", word: "Usual" }, quick = { key: "quick", word: "Quicker" };
+  const live = { kind: "live", lead: "gap", gap: 8.2, ride: 4, gapStatus: usual, status: quick };
+  assert.deepEqual(L.busHeadline(live),
+    { prefix: "Now", main: "a bus every 8 min", status: usual, rest: ", 4 min to cross the Causeway" });
+  assert.deepEqual(L.busHeadline({ ...live, kind: "usual" }),
+    { prefix: "Usually", main: "a bus every 8 min", status: usual, rest: " at this hour, 4 min to cross the Causeway" });
+  assert.deepEqual(L.busHeadline({ ...live, kind: "expected", gap: null }),   // no gap: the ride leads
+    { prefix: "Now", main: "4 min to cross the Causeway", status: quick, rest: "" });
+  assert.deepEqual(L.busHeadline({ kind: "live", lead: "ride", gap: null, ride: 3.6, status: quick, gapStatus: null }),
+    { prefix: "Now", main: "4 min to cross the Causeway", status: quick, rest: "" });
+  assert.equal(L.busHeadline({ kind: "none", lead: "gap", gap: null, ride: null }), null);
+  assert.equal(L.busHeadline(undefined), null);
 });

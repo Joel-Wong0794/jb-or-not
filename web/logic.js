@@ -157,6 +157,20 @@ export function statusOf(min, base, kind = "ride") {
   return { key: KEYS[i], word: WORDS[kind][i] };
 }
 
+// The Bus status headline: one line from the Now block (stripBlocks()[0]), drawn like the camera's usual line.
+// main = the lead figure (the gap between buses where shown, else the ride), with its status word; rest = the ride
+// after a gap. null when the block has no figure (no buses, not enough data).
+export function busHeadline(b) {
+  if (!b) return null;
+  const n = v => Math.round(v), gapLeads = b.gap !== null && b.gap !== undefined;
+  if (!gapLeads && (b.ride === null || b.ride === undefined)) return null;
+  const usual = b.kind === "usual";
+  const main = gapLeads ? `a bus every ${n(b.gap)} min` : `${n(b.ride)} min to cross the Causeway`;
+  const ride = gapLeads && b.ride !== null && b.ride !== undefined ? `, ${n(b.ride)} min to cross the Causeway` : "";
+  return { prefix: usual ? "Usually" : "Now", main, status: gapLeads ? b.gapStatus : b.status,
+    rest: (usual ? " at this hour" : "") + ride };
+}
+
 // "2026-12-06" -> "Sun" (the weekday whose usual a heatmap row is compared with)
 export const weekdayOf = iso => WEEKDAYS[(new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7];
 
@@ -198,7 +212,7 @@ function fillUsual(b, s, g, rules, day) {
   if (s && s.ride) {
     const rough = s.ride.days < rules.min_days;
     Object.assign(b, { kind: "usual", ride: s.ride.median, rough,
-      basis: plural(s.ride.days, "day") + (rough ? " · rough" : "") });
+      basis: plural(s.ride.days, "day") });
   } else b.basis = "Not enough data yet";
   if (g.gap_shown && s && s.gap) b.gap = s.gap.median;
   return rate(b, g, day);
@@ -240,7 +254,7 @@ function cellOf(g, day, hh, kind, rules, base) {
   const rough = s.days < rules.min_days, status = statusOf(value, base, kind);
   const what = kind === "gap" ? `a bus every ${minText(value)}` : minText(value);
   return { hh, value, status, rough,
-    text: `${head}${what} (${status.word}), from ${plural(s.days, "day")}${rough ? " · rough" : ""}` };
+    text: `${head}${what} (${status.word}), from ${plural(s.days, "day")}` };
 }
 
 // Plan your day's list: one day hour by hour. width = the bar, in % of the largest figure of this bus over the
@@ -353,9 +367,12 @@ export function cameraUsualNow(week, side, nowMs) {
   if (!s) return null;
   const { date, min } = sgtClock(nowMs);
   const day = WEEKDAYS[(new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7];
-  const { v } = camHour(s, day, Math.floor(min / 60));
+  const { v, s: sc } = camHour(s, day, Math.floor(min / 60));
   if (v === null) return null;
-  return { label: CAM_LEVELS[v], cls: CAM_CLASS[v] || "none", text: `Usually ${CAM_LEVELS[v]} on ${DAY_FULL[day]}s at this hour (past 2 weeks)` };
+  // same words and blended colour as that hour's square in the week grid
+  const when = `on ${DAY_FULL[day]}s at this hour`;
+  return { label: camWords(sc), cls: CAM_CLASS[v] || "none", bg: camBlend(sc), when,
+    text: `Usually ${camWords(sc)} ${when}` };
 }
 
 // Today so far under the cameras, in the usual week's hour blocks: per hour (05 -> 01) the average of that hour's

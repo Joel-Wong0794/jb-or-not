@@ -32,7 +32,7 @@ The page answers three questions, in order:
 | Question | Section | What you see |
 |---|---|---|
 | **What's the road like right now?** | Traffic condition | The live Causeway camera, with the traffic in your direction rated **Clear / Moderate / Busy / Jammed**, and how busy it usually is at this hour on this weekday |
-| **If I go now, how long will it take?** | Now and next 3 hours | How often a bus leaves and how long the ride across takes, now and for each of the next three hours |
+| **If I go now, how long will it take?** | Now and next 3 hours | How often a bus leaves and how long it takes to cross the Causeway, now and for each of the next three hours |
 | **When is the best time to go?** | Plan your day | A typical week at a glance (weekday × hour), then any day hour by hour |
 
 Pick a direction (**Going to JB** or **Returning to Singapore**) and a bus (**160 / 170 / 170X** or **950**) at the top. Everything below follows that choice.
@@ -43,12 +43,12 @@ Pick a direction (**Going to JB** or **Returning to Singapore**) and a bus (**16
 |---|---|
 | **Clear / Moderate / Busy / Jammed** | How full the road is in your direction, read from the live camera every 10 minutes |
 | **Bus every 6 min** | Typical time between buses leaving the berth: roughly how long you'll wait |
-| **Ride across 12 min** | Time on the bus from one checkpoint to the other. Immigration queues are not included |
+| **Crossing 12 min** | Time on the bus from one checkpoint to the other. Immigration queues are not included |
 | **Quicker / Usual / Slower**, **More often / Usual / Less often** | The ride time and the bus frequency compared with a normal hour on the same weekday. Every colour comes with a word, so you never have to rely on colour alone |
 | **expected** (in the Now block) | A short-term estimate: the usual for this hour, adjusted by how the last hour actually ran |
 | **usually** | The typical value for this weekday and hour over the past 4 weeks, with public holidays left out |
 | **N days** | How many days a figure is based on. Under 3 days is marked *rough* |
-| **Wait for a bus / Ride across** | Switches Plan your day between waiting time and ride time |
+| **Bus Interval / Causeway Crossing Duration** | Switches Plan your day between the time between buses and the time to cross |
 | **Data is N min old** | Appears only when an update is late, so you never trust old numbers by mistake |
 
 **How you'd use it.** Say it's Sunday afternoon in JB. Open the page, choose *Returning to Singapore*, and look at the camera: is the road towards Woodlands *Jammed*, and is that usual for now? Then check *Now and next 3 hours*: if the ride is *Slower* now but *Usual* in two hours, have dinner first. *Plan your day* shows which Sunday hours are usually quickest, for next time.

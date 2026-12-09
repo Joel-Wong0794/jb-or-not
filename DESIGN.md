@@ -120,7 +120,7 @@ The V2 page in `web/` (plain HTML, CSS and JS, no chart library). Values in the 
 
 **Creative North Star: "The Departure Board"**
 
-The page is read like a transit board: a commuter glances at it on a phone, on the way to the berth, and needs one number. The biggest thing on screen is always a minute figure ("Bus every 6 min", "Ride across 12 min"), with the status word beside it. Everything else (charts, heatmap, data calendar) sits further down or folded away for the people who want depth.
+The page is read like a transit board: a commuter glances at it on a phone, on the way to the berth, and needs one number. The biggest thing on screen is always a minute figure ("Bus every 6 min", "Crossing 12 min"), with the status word beside it. Everything else (charts, heatmap, data calendar) sits further down or folded away for the people who want depth.
 
 The look is calm and flat: a warm near-black surface, slightly lighter tiles, one blue for data, and three status colours that carry meaning and nothing else. There is no decoration, no shadow, no imagery apart from the live traffic cameras. Text is short because people are on the move.
 
@@ -183,13 +183,13 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 ### Named Rules
 **The Tabular Numbers Rule.** Minute figures use `font-variant-numeric: tabular-nums` so blocks and tiles line up.
 
-**The Short Words Rule.** Labels are a few words ("Bus every", "Ride across", "N days · rough"). Explanations go in the folded "How to read this", never in the main flow.
+**The Short Words Rule.** Labels are a few words ("Bus every", "Crossing"). Explanations go in the folded "How to read this", never in the main flow.
 
 ## Layout
 
 A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first. From 1024 px wide (laptops, desktops) the column fills the whole screen (16px side padding, no maximum); everything inside already scales with the width, except the cameras, which stop at 900px each.
 
-- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction) → warning lines → **Traffic condition** (live cameras, "Usually <level> at this time on a <weekday>" line, usual traffic fold) → **Bus status** (bus picker, hour strip, How to read this, Plan your day: Wait / Ride choice, week grid, days, hour by hour, More detail, data calendar) → footer. A round (?) button floats bottom-right on every screen.
+- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction) → warning lines → **Traffic condition** (live cameras, "Usually <level> at this time on a <weekday>" line, usual traffic fold) → **Bus status** (bus picker, hour strip, How to read this, Plan your day: Wait / Ride choice, week grid, days, hour by hour, More detail (Crossing tab only), data calendar). How it is measured lives in the (?) About dialog, no footer. A round (?) button floats bottom-right on every screen.
 - **Sticky bar:** the direction toggle stays at the top while scrolling. The bus picker is the first thing in Bus status and pins just under it while that section is on screen (CSS sticky inside the section; its offset is the direction bar's measured height).
 - **Headings:** the two blocks are `h2` at 22px in white on a solid **blue** band (`secband` #3a5a80 slate blue, both themes; white text 7.1:1) running edge to edge across the screen, text lined up with the content. Same blue for both blocks; blue is not a status colour; Live cameras, Now and next 3 hours and Plan your day are `h3` at 18px; titles inside Plan your day are `h4` at 15px in `ink2`.
 - **Usual-now line:** under the cameras, bold, a 12px dot in the level colour (Clear and Moderate green, Busy amber, Jammed red) plus the word. Hidden when the usual week has no value for this weekday and hour.
@@ -222,8 +222,8 @@ Character: the main switch, pill-in-a-track.
 ### Hour block (signature)
 Character: one departure-board tile per hour.
 - `tile` background, 12px radius, 4px top edge in the status colour (line colour when there is no status).
-- Inside, top to bottom: hour label, source ("live" / "usually"), lead label, big number + "min", secondary line ("Ride across 12 min" + status word), days count.
-- **Lead:** "Bus every" where the bus gap is shown for that bus and direction; otherwise "Ride across". The same lead for all 4 blocks of a bus.
+- Inside, top to bottom: hour label, source ("live" / "usually"), lead label, big number + "min", secondary line ("Crossing 12 min" + status word); "live" / "expected" shown only when the Now block has it (then a blank line in the others), no day count (a block on under 3 days is faded).
+- **Lead:** "Bus every" where the bus gap is shown for that bus and direction; otherwise "Crossing". The same lead for all 4 blocks of a bus.
 - **Rough** (fewer than 3 days): dashed top edge, big number and status at 55% opacity, "N days · rough".
 - **Tap:** sets the planner to today and that hour, switches to the ride tab and scrolls to the chart.
 - **Wide variant:** the Typical block under the hour picker: full width, 40px number, 14px secondary text.
@@ -232,7 +232,7 @@ Character: one departure-board tile per hour.
 - Day buttons: `tile`, 1px `line` border, 10px radius, 44px; selected is inverted like the segments.
 - Hour select: native `<select>`, `tile` background, 1px border, 10px radius, 44px tall.
 
-### Tabs (Waiting at the berth / Ride across Causeway)
+### Tabs (Bus Interval / Causeway Crossing Duration)
 Underline tabs: equal width, muted text; selected has ink text, 600 weight and a 3px ink underline.
 
 ### Header buttons (Share, theme)
@@ -245,7 +245,8 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 - The picked day runs **across** the screen, one column per hour (05 → 01), like "popular times": the minutes sit on top of each bar (11px), the bar grows up from a 150px track, the hour is written underneath every 3 hours and for the picked hour (never two labels side by side). The whole day fits a 375px phone without scrolling. Columns are narrow (~15px) but 190px tall, so they stay tappable. "Hour you leave (24-h clock) →" under them, and the key sentence repeats below, so every colour has its word nearby.
 - Bar 12px tall, 3px radius, in the status colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
 - The picked hour has a 2px ink outline; tapping a row shows its full text underneath.
-- Buses per hour (More detail, Wait) stays a list of rows (30px), in the neutral `usual` colour, scaled to that day.
+- Each chart (camera today, camera week, whole week, hour by hour, 14-day heatmap) sits in a faint 1px `--line` box, radius 12, padding 10/12.
+- More detail (14-day heatmap) shows only on the Crossing tab; the Bus Interval tab has none (buses seen per hour repeated the interval and undercounted it).
 
 ### Heatmap and data calendar
 - Heatmap: 16px-tall cells, 2px radius, in the status colours, with a Quick / Moderate / Slow key; the selected cell has a 2px ink outline.

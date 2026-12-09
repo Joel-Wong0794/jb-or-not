@@ -45,7 +45,7 @@
     <div class="camtoday" id="camtoday" hidden></div>
     <p class="camusual" id="camusual" hidden></p>
     <p class="note">Cameras: LTA, via data.gov.sg · tap to enlarge</p>
-    <details class="camfold" id="camfold" hidden><summary>Usual traffic, the whole week</summary>
+    <details class="camfold" id="camfold" hidden><summary>Expand to see week view</summary>
       <div id="camrate"></div></details>
   </section>
 
@@ -54,17 +54,18 @@
     <div class="bar bar2">
       <div class="seg grps" id="grps" role="group" aria-label="Bus"></div>
     </div>
+    <p class="camusual bushead" id="bushead" hidden></p>
     <h3 id="strip-h" class="striph">Now and next 3 hours</h3>
     <div class="strip" id="strip"></div>
     <details class="howto"><summary>How to read this</summary>
       <ul class="note">
-        <li><b>Bus every</b>: typical minutes between buses leaving the berth.</li>
-        <li><b>Ride across</b>: minutes on the bus, checkpoint to checkpoint. Immigration queues are not included.</li>
+        <li><b>Bus every</b>: minutes between buses leaving the berth.</li>
+        <li><b>Crossing</b>: minutes on the bus to cross the Causeway, checkpoint to checkpoint. Immigration queues are not included.</li>
         <li><b>Colours</b> compare with a usual hour of the same weekday: <b>Quicker</b> / <b>More often</b>,
           <b>Usual</b>, <b>Slower</b> / <b>Less often</b>.</li>
         <li><b>Now</b>: the last hour (live), or <b>expected</b>: the usual, adjusted by how the last hour ran.
           <b>Later hours</b>: usually, the median for this weekday and hour over the past 4 weeks.</li>
-        <li><b>N days</b>: how many days a figure is based on. Under 3 is rough.</li>
+        <li><b>Faded</b>: fewer than 3 days of data so far, so take it loosely.</li>
         <li>Tap an hour to see it in Plan your day.</li>
       </ul>
     </details>
@@ -72,8 +73,8 @@
     <div id="plan" role="group" aria-labelledby="plan-h">
     <h3 id="plan-h">Plan your day</h3>
     <div class="seg tabs" id="tabs" role="group" aria-label="Show">
-      <button type="button" data-tab="wait" aria-pressed="true">Wait for a bus</button>
-      <button type="button" data-tab="ride" aria-pressed="false">Ride across</button>
+      <button type="button" data-tab="wait" aria-pressed="true">Bus Interval</button>
+      <button type="button" data-tab="ride" aria-pressed="false">Causeway Crossing Duration</button>
     </div>
     <div id="week"></div>
     <div class="days" id="days" role="group" aria-label="Day of the week"></div>
@@ -85,28 +86,28 @@
     </div>
   </section>
 
-  <footer>
-    <p class="note"><b>How it's measured:</b> from LTA live bus GPS, every minute, timed checkpoint to checkpoint.
-      Bus ride only: immigration queues are not included.</p>
-  </footer>
 </main>
 
 <button type="button" class="aboutbtn" id="aboutbtn" aria-haspopup="dialog" aria-label="About this page">?</button>
 <dialog class="about" id="about" aria-labelledby="about-h">
   <h2 id="about-h">About JB or Not?</h2>
-  <p>Live and typical times for the buses across the Johor–Singapore Causeway: 160, 170, 170X and 950,
-    both directions.</p>
+  <p>How busy the Johor–Singapore Causeway is right now, and how the buses across it are running, both
+    directions.</p>
+  <h3>Traffic condition</h3>
   <ul>
-    <li><b>Measured, not timetabled.</b> LTA's live bus GPS is read every minute and each bus is timed from
-      checkpoint to checkpoint.</li>
-    <li><b>Typical</b> = the median for that weekday and hour over the past 4 weeks, public holidays left out.</li>
-    <li><b>Traffic</b>: LTA's Causeway camera, rated Clear to Jammed for each direction every 10 min by a small
-      model.</li>
+    <li>LTA's live Causeway camera, rated <b>Clear to Jammed</b> for each direction every 10 min by this site's
+      own logistic regression model, trained on hand-rated camera pictures.</li>
+  </ul>
+  <h3>Bus status</h3>
+  <ul>
+    <li>Buses 160, 170, 170X and 950. <b>Measured, not timetabled</b>: LTA's live bus GPS is read every minute
+      and each bus is timed from checkpoint to checkpoint.</li>
+    <li><b>Typical</b> = the median for that weekday and hour over the past 4 weeks, public holidays and the days around them left out.</li>
     <li>Bus ride only: immigration queues are not included.</li>
   </ul>
   <p class="note">An independent project, not from LTA or the bus operators.</p>
   <p><a href="https://github.com/Joel-Wong0794/jb-or-not" target="_blank" rel="noopener">How
-    it works, on GitHub</a></p>
+    it works, on my GitHub</a></p>
   <button type="button" class="themebtn close" id="aboutclose">Close</button>
 </dialog>
 
