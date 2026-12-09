@@ -141,7 +141,7 @@ function blockEl(b, { button = false, src = true } = {}) {
   const lead = b.lead === "gap" ? b.gapStatus : b.status;
   const cls = ["blk", lead ? lead.key : "none", b.rough ? "rough" : ""].filter(Boolean).join(" ");
   const word = st => h("span", { class: `st${st ? " " + st.key : ""}`, text: st ? st.word : " " });
-  const from = !src ? "" : ({ live: "live", expected: "expected", usual: "usually" })[b.kind] || "";
+  const from = ({ live: "live", expected: "expected", usual: "usually" })[b.kind] || "";
   const num = v => (v === null ? "—" : String(Math.round(v)));
   const big = (value, what) => [h("span", { class: "lbl", text: what }),
     h("span", { class: "big" }, num(value), value === null ? null : h("small", { text: "min" }))];
@@ -155,11 +155,13 @@ function blockEl(b, { button = false, src = true } = {}) {
     ? { type: "button", class: cls, "data-strip": b.hh, disabled: !L.HOURS.includes(b.hh), "aria-label": label }
     : { class: cls + " wide", role: "group", "aria-label": label };
   return h(button ? "button" : "div", attrs,
-    h("span", { class: "t", text: b.label }), src ? h("span", { class: "src", text: from || " " }) : null,
+    // "usually" is the default, so it is only read out (aria-label); "live" / "expected" are shown
+    h("span", { class: "t", text: b.label }),
+    src ? h("span", { class: "src", text: b.kind === "live" || b.kind === "expected" ? from : " " }) : null,
     ...(b.lead === "gap" ? [...big(b.gap, "Bus every"), word(b.gapStatus), rideLine]
       : [...big(b.ride, "Ride across"), word(b.status)]),
-    // the day count behind a usual figure is left off (clutter); only "rough" stays, as a caveat
-    h("span", { class: "ba", text: b.kind === "usual" ? (b.rough ? "rough" : "") : b.basis }));
+    // no day count or "rough" under a usual figure (clutter): a rough block is drawn faded instead
+    h("span", { class: "ba", text: b.kind === "usual" ? "" : b.basis }));
 }
 
 // Now and next 3 hours: now = live (the hour before the build), later hours = the usual for today's weekday.
@@ -173,8 +175,10 @@ function renderStrip(g) {
   const warn = L.warningText(data.calendar, state.dir);
   $("#warn").hidden = !warn;
   $("#warn").textContent = warn;
-  $("#strip").replaceChildren(...L.stripBlocks(g, { hour: now.hour, day: now.day, rules: data.rules,
-    stale: renderedStale }).map(b => blockEl(b, { button: true })));
+  const blocks = L.stripBlocks(g, { hour: now.hour, day: now.day, rules: data.rules, stale: renderedStale });
+  // the "live" / "expected" line only when a block has one (then every block gets it, to keep the numbers level)
+  const tag = blocks.some(b => b.kind === "live" || b.kind === "expected");
+  $("#strip").replaceChildren(...blocks.map(b => blockEl(b, { button: true, src: tag })));
 }
 
 let camsBuilt = false;
