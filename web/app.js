@@ -405,7 +405,7 @@ function camToday(cells, side) {
     c.classList.add("sel");
     tip.textContent = c.dataset.text;
   });
-  box.replaceChildren(h("p", { class: "note", text: `Today so far, ${side.name.replace("To ", "to ")}, by hour · tap a block` }), grid, camKey(), tip);
+  box.replaceChildren(h("p", { class: "note", text: "Today so far, by hour · tap a block" }), grid, camKey(), tip);
 }
 // the usual week for one side, drawn like the bus grid (The whole week): a row per weekday, a square per hour
 // (05 -> 01), coloured by the usual level (past 2 weeks, holidays in); the current hour is outlined.
