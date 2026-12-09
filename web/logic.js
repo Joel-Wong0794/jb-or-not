@@ -356,7 +356,7 @@ export function cameraUsualNow(week, side, nowMs) {
   const { v, s: sc } = camHour(s, day, Math.floor(min / 60));
   if (v === null) return null;
   // same words and blended colour as that hour's square in the week grid
-  const when = `on ${DAY_FULL[day]}s at this hour (past 2 weeks)`;
+  const when = `on ${DAY_FULL[day]}s at this hour`;
   return { label: camWords(sc), cls: CAM_CLASS[v] || "none", bg: camBlend(sc), when,
     text: `Usually ${camWords(sc)} ${when}` };
 }
