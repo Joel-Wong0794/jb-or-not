@@ -264,7 +264,7 @@ function heatKey(kind = "ride") {
     h("span", { class: "then", text: "…than on a usual hour of that day" }));
 }
 
-// The whole week: the usual figure for every weekday and hour (past 4 weeks), for the choice above it
+// The whole week: the usual figure for every weekday and hour (past 8 weeks), for the choice above it
 // (Bus Interval = the gap between buses, Causeway Crossing Duration = the ride). Tap a square to pick that day and hour:
 // the list below shows that day with the hour outlined.
 function renderWeek(g) {
@@ -286,7 +286,7 @@ function renderWeek(g) {
   });
   const any = rows.some(r => r.cells.some(c => c.value !== null));
   $("#week").replaceChildren(h("h4", { text: "The whole week" }),
-    h("p", { class: "note", text: `Usual ${what}: a typical week, past 4 weeks · tap a square` }),
+    h("p", { class: "note", text: `Usual ${what}: a typical week, past 8 weeks · tap a square` }),
     ...(any ? [grid, h("p", { class: "axis", text: "Hour you leave (24-h clock) →" }), heatKey(kind)]
       : [h("p", { class: "note", text: "Not enough data yet." })]));
 }

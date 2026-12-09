@@ -46,7 +46,7 @@ def test_plan_your_day(tmp_path):
             f"{DAY} 05:30", f"{DAY} 18:00")
     html = D.build(db, now=datetime.fromisoformat(f"{DAY} 18:00:30"))
     assert D.PLAN_TITLE in html
-    assert "Select a day and hour to see typical wait (past 4 weeks)" in html
+    assert "Select a day and hour to see typical wait (past 8 weeks)" in html
     assert all(f'data-day="{d}"' in html for d in D.WEEKDAYS)
     assert 'data-default="Fri"' in html  # opens on today's weekday
     assert "Going to JB" in html and "Returning to Singapore" in html
@@ -280,11 +280,11 @@ def test_bus_gaps_go_to_the_hour_the_first_bus_left():
     assert s.loc["16:00", "median"] == 10 and "17:00" not in s.index
 
 
-def test_bus_gaps_skip_polling_gaps_and_special_days():
+def test_bus_gaps_skip_polling_gaps_but_keep_special_days():
     deps = (("170", "17:00", True), ("170", "17:10", True), ("170", "17:20", True), ("170", "17:30", True))
     assert len(gaps_of(deps)) == 1
     assert gaps_of(deps, gaps=[("17:05", "17:09")]).empty  # one gap left out -> n = 2, hidden
-    assert gaps_of(deps, special="ph_eve").empty
+    assert len(gaps_of(deps, special="ph_eve")) == 1  # holidays and their eves count like any day (8-week window)
 
 
 def test_bus_gaps_shown_only_where_departures_are_well_covered(tmp_path):
@@ -376,12 +376,20 @@ def test_heatmap_labels_mark_public_holidays():
     assert D.heat_label("2026-10-13") == "Tue 13 Oct"
 
 
-def test_plan_stats_leaves_out_holidays_eves_and_last_days():
+def test_plan_stats_keeps_holidays_eves_and_last_days():
     rows = [{"direction": "jb-sg", "service": "170", "service_day": d, "left_a": pd.Timestamp(f"{d} 09:{10 + i}"),
              "ride_min": 10, "ok": True, "day_type": D.day_type(d), "special": D.special_day(d)}
             for d in ("2026-12-17", "2026-12-24", "2026-12-31") for i in range(3)]  # Thu; Christmas eve; Thu
     stats, dates = D.plan_stats(pd.DataFrame(rows))
-    assert dates[("jb-sg", "Thu")] == ["2026-12-17"]  # both eves (24 and 31 Dec) left out
+    assert dates[("jb-sg", "Thu")] == ["2026-12-17", "2026-12-24", "2026-12-31"]  # eves kept: the past 8 weeks as they were
+
+
+def test_typical_uses_the_last_8_weeks(tmp_path):
+    """A Friday 7 weeks ago is in the typical Friday (it was outside the old 4-week window)."""
+    db = tmp_path / "causeway.db"
+    fill_db(db, random_buses(8, first=f"{DAY} 06:00", seed=3), f"{DAY} 05:30", f"{DAY} 09:30")
+    c = D.compute(db, now=datetime.fromisoformat("2026-11-27 12:00:30"))  # Fri, 49 days later
+    assert D.PLAN_DAYS == 56 and DAY in c["plan_dates"][("jb-sg", "Fri")]
 
 
 def test_service_day_labels():

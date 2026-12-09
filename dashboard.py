@@ -3,7 +3,7 @@
 Everything is recomputed from the raw polls in the window: polls -> trips (trips.py) -> tiles, charts, tables.
 """
 # Big picture: cron runs this every 15 min. main() -> build():
-#   1. load:            read the last 4 weeks of raw polls from the database (only the columns needed);
+#   1. load:            read the last 8 weeks of raw polls from the database (only the columns needed);
 #   2. trips.py:        turn GPS fixes into bus tracks, then into rides and departures, for both directions;
 #   3. calculations:    typical ride and gap between buses per weekday x hour (median + middle half), the
 #                       "Right now" figures for the last hour, best/worst hours;
@@ -161,7 +161,7 @@ def day_type(day):
 
 @lru_cache(maxsize=None)
 def special_day(day):
-    """A public holiday, its eve or the last day of a long weekend: left out of Plan your day."""
+    """A public holiday, its eve or the last day of a long weekend (kept in the typical figures since 9 Dec 2026)."""
     return C.is_special(str(day)[:10])
 
 
@@ -212,13 +212,8 @@ def best_worst(stats, group, n=3):
 
 
 def typical_trips(trips):
-    """Kept trips on ordinary days: public holidays, their eves and last days of long weekends left out."""
-    t = trips[trips.ok.astype(bool)]
-    if "day_type" in t:
-        t = t[t.day_type != "holiday"]
-    if "special" in t:
-        t = t[~t.special.astype(bool)]
-    return t
+    """Kept trips on every day of the window, holidays included: the typical shows the past 8 weeks as they were."""
+    return trips[trips.ok.astype(bool)]
 
 
 def bus_gaps(departures, gaps, direction="jb-sg"):
@@ -227,11 +222,11 @@ def bus_gaps(departures, gaps, direction="jb-sg"):
     Median, P25, P75 per weekday, group and hour the earlier bus left; n = gaps in that hour. Two buses leaving in the
     same minute give a 0-min gap. `departures` (T.find_departures) cover every bus that has GPS on by the time it
     leaves, arrival seen or not, but a bus never seen leaving merges two gaps into one long one. Gaps that overlap a
-    polling gap and special days are left out.
+    polling gap are left out; holidays count like any other day.
     """
     # This is the "A bus every N min" figure. Example: departures 08:04, 08:10, 08:10, 08:25 -> gaps 6, 0, 15.
     cols = ["direction", "weekday", "group", "slot", "n", "median", "p25", "p75", "days"]  # days = service days behind it
-    t = departures[~departures.special.astype(bool)] if "special" in departures else departures
+    t = departures
     if "day_type" in t:
         t = t[t.day_type != "holiday"]
     if t.empty:
@@ -258,18 +253,16 @@ def departures_per_hour(trips, runs, direction="jb-sg"):
     """Average buses seen leaving the berth per hour, per group, weekday and slot (a lower bound).
 
     Averaged only over days that were polled in that slot, so a partial first day or today's future hours don't
-    dilute it. Special days (holidays, eves, last days of long weekends) are left out of both counts.
+    dilute it. Every day counts, holidays included.
     """
     cols = ["group", "weekday", "slot", "per_hour"]
     d = T.departures_seen(trips)
     if d.empty:
         return pd.DataFrame(columns=cols)
-    d = d[~d.service_day.map(special_day).astype(bool)]
     polled = runs[(runs.ok == 1) & (runs.stop == DIRECTIONS[direction]["board"])]
     t = pd.to_datetime(polled.polled_at)
     cov = pd.DataFrame({"service_day": t.map(service_day), "slot": t.dt.floor(f"{SLOT_MIN}min").dt.strftime("%H:%M")})
     cov = cov.drop_duplicates()
-    cov = cov[~cov.service_day.map(special_day).astype(bool)]
     cov = cov.assign(weekday=pd.to_datetime(cov.service_day).dt.strftime("%a"))
     n_days = cov.groupby(["weekday", "slot"]).size().rename("n_days")
     d = d.assign(weekday=pd.to_datetime(d.service_day).dt.strftime("%a"))
@@ -377,8 +370,8 @@ def cover_level(share):
 
 
 def plan_stats(trips):
-    """Ride per direction, weekday, group and slot (special days left out), and the dates behind each direction x weekday."""
-    # This is the "typical ride": e.g. every good ride on a normal Saturday leaving 18:00-19:00 in the last 4 weeks
+    """Ride per direction, weekday, group and slot (every day of the window), and the dates behind each direction x weekday."""
+    # This is the "typical ride": e.g. every good ride on a Saturday leaving 18:00-19:00 in the last 8 weeks
     # -> median 9 min, usually 7-12 min. `dates` lists which Saturdays went into it (shown under the chart).
     t = typical_trips(trips)
     stats = T.slot_stats(t, by=("direction", "weekday", "group", "slot"))
@@ -548,7 +541,7 @@ def tile_html(label, value, note):
 def coverage_html(cover, today):
     """The 'Data collected' strip: a calendar of the window (rows = weeks, columns = Mon-Sun), one square per day,
     coloured complete / partial / missing, ★ for a public holiday. Plain HTML + CSS, collapsed by default."""
-    # Like GitHub's contribution graph, but with weeks as rows: 4 weeks fit a phone better that way, and each column
+    # Like GitHub's contribution graph, but with weeks as rows: 8 weeks fit a phone better that way, and each column
     # is one weekday, i.e. exactly the days behind that weekday's Plan your day chart.
     shown = {d: s for d, s in cover.items() if s is not None}
     full = sum(cover_level(s) == "full" for s in shown.values())
@@ -878,14 +871,14 @@ def page_html(direction, stats, dates, waits, deps, trips14, days, now, today, l
                    f'({live_window(pd.Timestamp(now))})</p><div class="tiles">' + tile_html("Bus every", *gap)
                    + tile_html("Ride", *now_tile(trips14, group, pd.Timestamp(now))) + "</div></div>")
     out += [f"<h2>{PLAN_TITLE}</h2>",
-           '<p class="note">Select a day and hour to see typical wait (past 4 weeks)</p>',
+           '<p class="note">Select a day and hour to see typical wait (past 8 weeks)</p>',
            f'<div class="days" data-default="{weekday_today}">'
            + "".join(f'<button type="button" data-day="{w}" aria-pressed="false">{w}</button>' for w in WEEKDAYS)
            + "</div>",
            '<label class="hourpick">Hour <select class="hours">'
            + "".join(f'<option value="{h % 24:02d}">{h % 24:02d}:00–{(h + 1) % 24:02d}:00</option>' for h in HOURS)
            + "</select></label>",
-           coverage_html(cover, today),  # Data collected: which of the 4 weeks behind these charts were polled
+           coverage_html(cover, today),  # Data collected: which of the 8 weeks behind these charts were polled
            f'<script type="application/json" class="typical" data-dir="{direction}">'
            f"{json.dumps(typical_data(direction, stats, waits), separators=(',', ':'))}</script>"]
     ok14 = trips14[trips14.ok.astype(bool)]  # astype: an empty "ok" column is object, which would pick columns
@@ -942,7 +935,7 @@ def compute(db_path, now):
     """Everything the pages show, as data (no HTML), or None before the first poll. `now` is naive Singapore time.
 
     Runs the trip maths once per build; V1 (build -> dashboard.html) and V2 (data.json) both read from it."""
-    # Step 1: load the last PLAN_DAYS (28) service days of raw data
+    # Step 1: load the last PLAN_DAYS (56) service days of raw data
     today = service_day(now)
     plan_days = [(pd.Timestamp(today) - pd.Timedelta(days=i)).strftime("%Y-%m-%d") for i in range(PLAN_DAYS)]
     runs, polls = load(db_path, f"{plan_days[-1]} {SERVICE_DAY_START_HOUR:02d}:00:00")
@@ -952,7 +945,7 @@ def compute(db_path, now):
     days = [d for d in plan_days[:DASH_DAYS] if d >= first]  # newest first
 
     # Step 2: GPS fixes -> tracks -> trips, for each direction (trips.py), then mark holidays and special days
-    # both directions over the plan window (4 weeks); the heatmap and "Now" use the last DASH_DAYS
+    # both directions over the plan window (8 weeks); the heatmap and "Now" use the last DASH_DAYS
     all_tracks = {d: T.link_tracks(T.gps_points(polls, direction=d)) for d in DIRECTIONS}
     # add_lost: SG -> JB buses dropped from LTA's list mid-Causeway get an estimated arrival (trips.estimated)
     found = [T.add_lost(all_tracks[d], T.check_trips(T.find_trips(all_tracks[d]), T.poll_gaps(runs, d), d),

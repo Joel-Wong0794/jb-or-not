@@ -174,7 +174,7 @@ export function busHeadline(b) {
 // "2026-12-06" -> "Sun" (the weekday whose usual a heatmap row is compared with)
 export const weekdayOf = iso => WEEKDAYS[(new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7];
 
-// Four blocks: now, then the next 3 hours (the usual figure for today's weekday at that hour, past 4 weeks).
+// Four blocks: now, then the next 3 hours (the usual figure for today's weekday at that hour, past 8 weeks).
 // Now = expected (g.forecast for this hour: the usual adjusted by how the last hour ran; only some buses have one,
 // see dashboard.FORECAST_WEIGHT), else live (the last hour's trips), else the usual. g = one bus group from data.json.
 // Hours belong to the service day, so at 00:30 "now" is still the evening's weekday; past 01:00 there are no buses.
@@ -233,7 +233,7 @@ export function typicalBlock(g, { day, hour, rules }) {
 }
 
 // The whole week at a glance: a row per weekday, a cell per hour on the axis, each rated against that weekday's own
-// usual (past 4 weeks, as the Typical block). kind follows the Plan your day tab: "ride" (Quicker / Usual / Slower)
+// usual (past 8 weeks, as the Typical block). kind follows the Plan your day tab: "ride" (Quicker / Usual / Slower)
 // or "gap" (More often / Usual / Less often; empty where the gap isn't shown). value = the minutes, text = the tap
 // caption, with the word beside the colour.
 export function weekGrid(g, rules, kind = "ride") {
