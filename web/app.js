@@ -158,7 +158,8 @@ function blockEl(b, { button = false, src = true } = {}) {
     h("span", { class: "t", text: b.label }), src ? h("span", { class: "src", text: from || " " }) : null,
     ...(b.lead === "gap" ? [...big(b.gap, "Bus every"), word(b.gapStatus), rideLine]
       : [...big(b.ride, "Ride across"), word(b.status)]),
-    h("span", { class: "ba", text: b.basis }));
+    // the day count behind a usual figure is left off (clutter); only "rough" stays, as a caveat
+    h("span", { class: "ba", text: b.kind === "usual" ? (b.rough ? "rough" : "") : b.basis }));
 }
 
 // Now and next 3 hours: now = live (the hour before the build), later hours = the usual for today's weekday.
