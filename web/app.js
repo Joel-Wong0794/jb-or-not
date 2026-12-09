@@ -265,7 +265,7 @@ function heatKey(kind = "ride") {
 }
 
 // The whole week: the usual figure for every weekday and hour (past 4 weeks), for the choice above it
-// (Wait for a bus = the gap between buses, Cross the Causeway = the ride). Tap a square to pick that day and hour:
+// (Bus Interval = the gap between buses, Causeway Crossing Duration = the ride). Tap a square to pick that day and hour:
 // the list below shows that day with the hour outlined.
 function renderWeek(g) {
   const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "time to cross";

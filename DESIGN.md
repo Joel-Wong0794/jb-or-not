@@ -232,7 +232,7 @@ Character: one departure-board tile per hour.
 - Day buttons: `tile`, 1px `line` border, 10px radius, 44px; selected is inverted like the segments.
 - Hour select: native `<select>`, `tile` background, 1px border, 10px radius, 44px tall.
 
-### Tabs (Wait for a bus / Cross the Causeway)
+### Tabs (Bus Interval / Causeway Crossing Duration)
 Underline tabs: equal width, muted text; selected has ink text, 600 weight and a 3px ink underline.
 
 ### Header buttons (Share, theme)

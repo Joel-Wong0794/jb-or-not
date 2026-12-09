@@ -48,7 +48,7 @@ Pick a direction (**Going to JB** or **Returning to Singapore**) and a bus (**16
 | **expected** (in the Now block) | A short-term estimate: the usual for this hour, adjusted by how the last hour actually ran |
 | **usually** | The typical value for this weekday and hour over the past 4 weeks, with public holidays left out |
 | **N days** | How many days a figure is based on. Under 3 days is marked *rough* |
-| **Wait for a bus / Cross the Causeway** | Switches Plan your day between waiting time and ride time |
+| **Bus Interval / Causeway Crossing Duration** | Switches Plan your day between the time between buses and the time to cross |
 | **Data is N min old** | Appears only when an update is late, so you never trust old numbers by mistake |
 
 **How you'd use it.** Say it's Sunday afternoon in JB. Open the page, choose *Returning to Singapore*, and look at the camera: is the road towards Woodlands *Jammed*, and is that usual for now? Then check *Now and next 3 hours*: if the ride is *Slower* now but *Usual* in two hours, have dinner first. *Plan your day* shows which Sunday hours are usually quickest, for next time.
