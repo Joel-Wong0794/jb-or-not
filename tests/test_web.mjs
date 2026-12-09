@@ -394,3 +394,18 @@ test("cameraToday: today by hour, each the average of its 10-min ratings (blende
   assert.equal(L.cameraToday({ date: "2026-12-09", to_woodlands: [null] }, "to_woodlands"), null);
   assert.equal(L.cameraToday({ date: "2026-12-09", to_johor: [1] }, "to_woodlands"), null);  // that side missing
 });
+
+test("busHeadline: one line from the Now block, lead figure first with its status word", () => {
+  const usual = { key: "usual", word: "Usual" }, quick = { key: "quick", word: "Quicker" };
+  const live = { kind: "live", lead: "gap", gap: 8.2, ride: 4, gapStatus: usual, status: quick };
+  assert.deepEqual(L.busHeadline(live),
+    { prefix: "Now", main: "a bus every 8 min", status: usual, rest: ", ride across 4 min" });
+  assert.deepEqual(L.busHeadline({ ...live, kind: "usual" }),
+    { prefix: "Usually", main: "a bus every 8 min", status: usual, rest: " at this hour, ride across 4 min" });
+  assert.deepEqual(L.busHeadline({ ...live, kind: "expected", gap: null }),   // no gap: the ride leads
+    { prefix: "Now", main: "a 4 min ride across", status: quick, rest: "" });
+  assert.deepEqual(L.busHeadline({ kind: "live", lead: "ride", gap: null, ride: 3.6, status: quick, gapStatus: null }),
+    { prefix: "Now", main: "a 4 min ride across", status: quick, rest: "" });
+  assert.equal(L.busHeadline({ kind: "none", lead: "gap", gap: null, ride: null }), null);
+  assert.equal(L.busHeadline(undefined), null);
+});

@@ -157,6 +157,20 @@ export function statusOf(min, base, kind = "ride") {
   return { key: KEYS[i], word: WORDS[kind][i] };
 }
 
+// The Bus status headline: one line from the Now block (stripBlocks()[0]), drawn like the camera's usual line.
+// main = the lead figure (the gap between buses where shown, else the ride), with its status word; rest = the ride
+// after a gap. null when the block has no figure (no buses, not enough data).
+export function busHeadline(b) {
+  if (!b) return null;
+  const n = v => Math.round(v), gapLeads = b.gap !== null && b.gap !== undefined;
+  if (!gapLeads && (b.ride === null || b.ride === undefined)) return null;
+  const usual = b.kind === "usual";
+  const main = gapLeads ? `a bus every ${n(b.gap)} min` : `a ${n(b.ride)} min ride across`;
+  const ride = gapLeads && b.ride !== null && b.ride !== undefined ? `, ride across ${n(b.ride)} min` : "";
+  return { prefix: usual ? "Usually" : "Now", main, status: gapLeads ? b.gapStatus : b.status,
+    rest: (usual ? " at this hour" : "") + ride };
+}
+
 // "2026-12-06" -> "Sun" (the weekday whose usual a heatmap row is compared with)
 export const weekdayOf = iso => WEEKDAYS[(new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7];
 

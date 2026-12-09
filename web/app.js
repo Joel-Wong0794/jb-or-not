@@ -179,6 +179,15 @@ function renderStrip(g) {
   // the "live" / "expected" line only when a block has one (then every block gets it, to keep the numbers level)
   const tag = blocks.some(b => b.kind === "live" || b.kind === "expected");
   $("#strip").replaceChildren(...blocks.map(b => blockEl(b, { button: true, src: tag })));
+  // headline above the strip, from the Now block, drawn like the camera's usual line
+  const hl = L.busHeadline(blocks[0]), line = $("#bushead");
+  line.hidden = !hl;
+  if (hl) {
+    const c = hl.status ? `var(--${hl.status.key})` : "var(--line)";
+    line.replaceChildren(h("span", { class: "camdot", style: `background: ${c}` }),
+      h("span", {}, `${hl.prefix} `, h("strong", { class: "camlv", style: `text-decoration-color: ${c}`, text: hl.main }),
+        hl.status ? h("span", { class: `st ${hl.status.key}`, text: ` (${hl.status.word.toLowerCase()})` }) : null, hl.rest));
+  }
 }
 
 let camsBuilt = false;
