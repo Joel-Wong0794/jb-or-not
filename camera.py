@@ -29,8 +29,8 @@ BASES_PATH = ROOT / "data" / "camera_bases.npz"
 DB_PATH = ROOT / "data" / "causeway.db"
 SLOT_MIN = 10  # one rating per 10 min, on the 10-minute marks (data.gov.sg has a new picture every ~4-5 min)
 CATCHUP_MIN = 180  # each run also fills slots it finds missing up to 3 h back
-BACKFILL_DAYS = 14  # ...and, a few at a time, older slots back to this many days (the whole-week view's window)
-BACKFILL_PER_RUN = 30  # older slots per run, newest first: 14 days (2,016 slots) fill in about 11 hours
+BACKFILL_DAYS = 28  # ...and, a few at a time, older slots back to this many days (the whole-week view's window)
+BACKFILL_PER_RUN = 30  # older slots per run, newest first: 28 days (4,032 slots) fill in about 22 hours
 MAX_IMAGE_AGE_MIN = 15  # an image older than this at its slot means the camera was stuck: slot not rated
 SCHEMA = """CREATE TABLE IF NOT EXISTS camera_ratings (  -- one row per 10-min slot
   slot TEXT PRIMARY KEY,     -- SGT 'YYYY-MM-DD HH:MM:00', a 10-minute mark

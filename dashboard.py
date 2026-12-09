@@ -35,7 +35,7 @@ DB_PATH = ROOT / "data" / "causeway.db"
 OUT = ROOT / "dashboard.html"
 OUT_JSON = ROOT / "data.json"  # V2: the data behind the V2 page (web/), uploaded next to it
 CAMERA_MAX_AGE_MIN = 30  # the latest camera rating (camera.py, every 10 min) counts as "now" up to this age
-CAMERA_WEEK_DAYS = 14  # whole-week camera view: the usual level per weekday x hour over this many days
+CAMERA_WEEK_DAYS = 28  # whole-week camera view: the usual level per weekday x hour over this many days
 CAMERA_WEEK_MIN = 1  # ...shown only when at least this many of those days have a rating for the slot
 CAMERA_LEVELS = ("Clear", "Moderate", "Busy", "Jammed")  # camera.LEVELS (not imported: camera.py needs Pillow)
 SCHEMA_VERSION = 1  # data.json format; raise it when a field changes meaning or is removed
@@ -1117,7 +1117,7 @@ def camera_week(db_path, now, days=CAMERA_WEEK_DAYS):
     camera score in that hour over the last `days` days before today, as a level 0-3 (None with fewer than
     CAMERA_WEEK_MIN days), and how many days it is from. Hourly, not per 10 min: ~12 readings a square instead
     of ~2, so one odd picture can't flip a colour, and it matches the hourly bus grid. Every day counts, public
-    holidays included (it is what the road did in the last two weeks); `holiday` names, per weekday and hour, a
+    holidays included (it is what the road did in the last four weeks); `holiday` names, per weekday and hour, a
     public holiday that is in that square, for the tap caption. None before there is any rating."""
     first = (now - timedelta(days=days)).date()
     try:

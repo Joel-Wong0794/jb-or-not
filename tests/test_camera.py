@@ -140,7 +140,7 @@ def test_backfill_newest_first_skips_have_and_stops_at_limit():
 def test_camera_week_median_per_weekday_and_hour(tmp_path):
     rows = []
     for d, ratings in (("2026-11-23", ((0, 0.2), (30, 0.4))), ("2026-11-30", ((0, 1.2), (50, 2.6))),
-                       ("2026-11-16", ((0, 2.9),))):  # Mondays, 08:xx; 16 Nov is too old
+                       ("2026-11-02", ((0, 2.9),))):  # Mondays, 08:xx; 2 Nov is too old
         for m, j in ratings:
             rows.append((f"{d} 08:{m:02d}:00", f"{d} 08:{m:02d}:00", 0.8, j, 3.0, None))
     rows.append(("2026-11-24 08:00:00", None, None, None, None, "missing"))  # a Tuesday never rated
@@ -155,6 +155,13 @@ def test_camera_week_median_per_weekday_and_hour(tmp_path):
     assert len(w["to_johor"]["level"]["Sun"]) == 24 and w["to"] == "2026-12-06"
     json.dumps(w, allow_nan=False)
     assert D.camera_week(tmp_path / "none.db", datetime(2026, 12, 7)) is None  # no table yet
+
+
+def test_camera_week_covers_the_last_4_weeks(tmp_path):
+    rows = [(f"{d} 08:00:00", f"{d} 08:00:00", 0.8, 3.0, 3.0, None) for d in ("2026-11-09", "2026-11-16", "2026-11-23")]
+    w = D.camera_week(_db(tmp_path, rows), datetime(2026, 12, 7, 16, 0))
+    assert w["from"] == "2026-11-09" and w["to_johor"]["days"]["Mon"][8] == 3  # 28 days back, today left out
+    assert K.BACKFILL_DAYS == D.CAMERA_WEEK_DAYS == 28  # the refill reaches as far back as the grid looks
 
 
 def test_camera_week_keeps_holidays_and_names_them(tmp_path):

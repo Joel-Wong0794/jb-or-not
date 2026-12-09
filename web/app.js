@@ -381,7 +381,7 @@ function renderCamRating() {
     ...(week.length ? [h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." })] : []));
 }
 // the usual week for one side, drawn like the bus grid (The whole week): a row per weekday, a square per hour
-// (05 -> 01), coloured by the usual level (past 2 weeks, holidays in); the current hour is outlined.
+// (05 -> 01), coloured by the usual level (past 4 weeks, holidays in); the current hour is outlined.
 // Tap a square for its hour and level.
 function camWeek(week, side) {
   const rows = L.cameraWeek(week, side.key);
@@ -402,7 +402,7 @@ function camWeek(week, side) {
     c.classList.add("sel");
     tip.textContent = c.dataset.text;
   });
-  return [h("p", { class: "note", text: `Usual traffic ${side.name.replace("To ", "to ")}: a typical week, past 2 weeks · tap a square` }),
+  return [h("p", { class: "note", text: `Usual traffic ${side.name.replace("To ", "to ")}: a typical week, past 4 weeks · tap a square` }),
     grid, h("p", { class: "axis", text: "Hour of the day (24-h clock) →" }),
     h("div", { class: "heatkey" }, h("span", { text: "Traffic is…" }),
       ...L.CAM_LEVELS.map((w, i) => h("span", {}, h("i", { class: `lv${i}` }), w))),
