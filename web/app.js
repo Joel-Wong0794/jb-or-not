@@ -374,7 +374,7 @@ function renderCamRating() {
   }
   const usual = L.cameraUsualNow(cam && cam.week, side.key, Date.now()), line = $("#camusual");
   line.hidden = !usual;
-  if (usual) line.replaceChildren(h("span", { class: `camdot ${usual.cls}` }), usual.text);
+  if (usual) line.replaceChildren(h("span", { class: `camdot ${usual.cls}`, style: `background: ${usual.bg}` }), usual.text);
   camToday(L.cameraToday(cam && cam.today, side.key), side);
   const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
   fold.hidden = !week.length;

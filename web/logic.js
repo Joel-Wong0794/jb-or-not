@@ -353,9 +353,11 @@ export function cameraUsualNow(week, side, nowMs) {
   if (!s) return null;
   const { date, min } = sgtClock(nowMs);
   const day = WEEKDAYS[(new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7];
-  const { v } = camHour(s, day, Math.floor(min / 60));
+  const { v, s: sc } = camHour(s, day, Math.floor(min / 60));
   if (v === null) return null;
-  return { label: CAM_LEVELS[v], cls: CAM_CLASS[v] || "none", text: `Usually ${CAM_LEVELS[v]} on ${DAY_FULL[day]}s at this hour (past 2 weeks)` };
+  // same words and blended colour as that hour's square in the week grid
+  return { label: camWords(sc), cls: CAM_CLASS[v] || "none", bg: camBlend(sc),
+    text: `Usually ${camWords(sc)} on ${DAY_FULL[day]}s at this hour (past 2 weeks)` };
 }
 
 // Today so far under the cameras, in the usual week's hour blocks: per hour (05 -> 01) the average of that hour's

@@ -336,7 +336,10 @@ test("cameraWeek: with averages, the square is blended and the caption follows t
   level.Tue[8] = 3; score.Tue[8] = 2.4; days.Tue[8] = 2;
   const c = L.cameraWeek({ to_johor: { level, days, score } }, "to_johor")[1].cells[L.HOURS.indexOf("08")];
   assert.deepEqual([c.v, c.bg, c.text], [2, L.camBlend(2.4), "Tuesday, 08:00–09:00: usually Busy, towards Jammed, from 2 days"]);
-  assert.equal(L.cameraUsualNow({ to_johor: { level, days, score } }, "to_johor", Date.parse("2026-12-08T00:30:00Z")).label, "Busy");
+  // the line under the cameras says the same as the square, with the same blended dot (Tue 08:30 SGT)
+  assert.deepEqual(L.cameraUsualNow({ to_johor: { level, days, score } }, "to_johor", Date.parse("2026-12-08T00:30:00Z")),
+    { label: "Busy, towards Jammed", cls: "moderate", bg: L.camBlend(2.4),
+      text: "Usually Busy, towards Jammed on Tuesdays at this hour (past 2 weeks)" });
 });
 test("cameraWeek: an older 10-min week (144 per day) is read per hour too", () => {
   const level = Object.fromEntries(L.WEEKDAYS.map(d => [d, Array(144).fill(null)]));
@@ -372,7 +375,7 @@ test("cameraUsualNow: the usual level for this weekday and hour, or null", () =>
   const week = { min_days: 1, to_woodlands: { level, days } };
   const mon1434 = Date.parse("2026-12-07T06:34:00Z");  // Mon 14:34 SGT -> the 14:00 hour
   assert.deepEqual(L.cameraUsualNow(week, "to_woodlands", mon1434),
-    { label: "Busy", cls: "moderate", text: "Usually Busy on Mondays at this hour (past 2 weeks)" });
+    { label: "Busy", cls: "moderate", bg: L.camBlend(2), text: "Usually Busy on Mondays at this hour (past 2 weeks)" });
   assert.equal(L.cameraUsualNow(week, "to_woodlands", mon1434 + 30 * 60000), null);  // 15:04: no usual
   assert.equal(L.cameraUsualNow(week, "to_johor", mon1434), null);
   assert.equal(L.cameraUsualNow(null, "to_woodlands", mon1434), null);
