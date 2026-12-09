@@ -165,8 +165,8 @@ export function busHeadline(b) {
   const n = v => Math.round(v), gapLeads = b.gap !== null && b.gap !== undefined;
   if (!gapLeads && (b.ride === null || b.ride === undefined)) return null;
   const usual = b.kind === "usual";
-  const main = gapLeads ? `a bus every ${n(b.gap)} min` : `a ${n(b.ride)} min ride across`;
-  const ride = gapLeads && b.ride !== null && b.ride !== undefined ? `, ride across ${n(b.ride)} min` : "";
+  const main = gapLeads ? `a bus every ${n(b.gap)} min` : `${n(b.ride)} min to cross the Causeway`;
+  const ride = gapLeads && b.ride !== null && b.ride !== undefined ? `, ${n(b.ride)} min to cross the Causeway` : "";
   return { prefix: usual ? "Usually" : "Now", main, status: gapLeads ? b.gapStatus : b.status,
     rest: (usual ? " at this hour" : "") + ride };
 }

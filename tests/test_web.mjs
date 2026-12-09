@@ -399,13 +399,13 @@ test("busHeadline: one line from the Now block, lead figure first with its statu
   const usual = { key: "usual", word: "Usual" }, quick = { key: "quick", word: "Quicker" };
   const live = { kind: "live", lead: "gap", gap: 8.2, ride: 4, gapStatus: usual, status: quick };
   assert.deepEqual(L.busHeadline(live),
-    { prefix: "Now", main: "a bus every 8 min", status: usual, rest: ", ride across 4 min" });
+    { prefix: "Now", main: "a bus every 8 min", status: usual, rest: ", 4 min to cross the Causeway" });
   assert.deepEqual(L.busHeadline({ ...live, kind: "usual" }),
-    { prefix: "Usually", main: "a bus every 8 min", status: usual, rest: " at this hour, ride across 4 min" });
+    { prefix: "Usually", main: "a bus every 8 min", status: usual, rest: " at this hour, 4 min to cross the Causeway" });
   assert.deepEqual(L.busHeadline({ ...live, kind: "expected", gap: null }),   // no gap: the ride leads
-    { prefix: "Now", main: "a 4 min ride across", status: quick, rest: "" });
+    { prefix: "Now", main: "4 min to cross the Causeway", status: quick, rest: "" });
   assert.deepEqual(L.busHeadline({ kind: "live", lead: "ride", gap: null, ride: 3.6, status: quick, gapStatus: null }),
-    { prefix: "Now", main: "a 4 min ride across", status: quick, rest: "" });
+    { prefix: "Now", main: "4 min to cross the Causeway", status: quick, rest: "" });
   assert.equal(L.busHeadline({ kind: "none", lead: "gap", gap: null, ride: null }), null);
   assert.equal(L.busHeadline(undefined), null);
 });
