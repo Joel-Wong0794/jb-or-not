@@ -381,7 +381,7 @@ function renderCamRating() {
   $("#camrate").replaceChildren(...week,
     ...(week.length ? [h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." })] : []));
 }
-// today so far for one side, in the usual week's hour blocks (median of each hour's 10-min ratings; hours still
+// today so far for one side, in the usual week's hour blocks (each hour's average, as a blended colour; hours still
 // to come dashed); the current hour is outlined. Tap a block for its hour.
 function camToday(cells, side) {
   const box = $("#camtoday");
@@ -391,7 +391,7 @@ function camToday(cells, side) {
   const grid = h("div", { class: "heat week today", role: "grid", "aria-label": `${side.name}: traffic today by hour` });
   grid.append(...L.HOURS.map((x, i) => h("span", { class: "hh", text: i % 3 === 0 ? x : "" })),
     ...cells.map(c => h("span", { class: ["c", c.cls, c.hh === hh && "sel"].filter(Boolean).join(" "),
-      title: c.text, "data-text": c.text })));
+      style: c.bg && `background: ${c.bg}`, title: c.text, "data-text": c.text })));
   const tip = h("p", { class: "camtip", role: "status", text: "" });
   grid.addEventListener("click", e => {
     const c = e.target.closest(".c");
@@ -400,7 +400,7 @@ function camToday(cells, side) {
     c.classList.add("sel");
     tip.textContent = c.dataset.text;
   });
-  box.replaceChildren(h("p", { class: "note", text: `Today so far, ${side.name.replace("To ", "to ")}, by hour · tap a block` }), grid, tip);
+  box.replaceChildren(h("p", { class: "note", text: `Today so far, ${side.name.replace("To ", "to ")}, by hour · tap a block` }), grid, camKey(), tip);
 }
 // the usual week for one side, drawn like the bus grid (The whole week): a row per weekday, a square per hour
 // (05 -> 01), coloured by the usual level (past 2 weeks, holidays in); the current hour is outlined.
@@ -414,7 +414,7 @@ function camWeek(week, side) {
   rows.forEach(r => {
     grid.append(h("span", { class: `rl${r.day === p.day ? " today" : ""}`, text: r.day }));
     r.cells.forEach(c => grid.append(h("span", { class: ["c", c.cls, r.day === p.day && c.hh === hh && "sel"]
-      .filter(Boolean).join(" "), title: c.text, "data-text": c.text })));
+      .filter(Boolean).join(" "), style: c.bg && `background: ${c.bg}`, title: c.text, "data-text": c.text })));
   });
   const tip = h("p", { class: "camtip", role: "status", text: "" });
   grid.addEventListener("click", e => {
@@ -425,10 +425,12 @@ function camWeek(week, side) {
     tip.textContent = c.dataset.text;
   });
   return [h("p", { class: "note", text: `Usual traffic ${side.name.replace("To ", "to ")}: a typical week, past 2 weeks · tap a square` }),
-    grid, h("p", { class: "axis", text: "Hour of the day (24-h clock) →" }),
-    h("div", { class: "heatkey" }, h("span", { text: "Traffic is…" }),
-      ...L.CAM_LEVELS.map((w, i) => h("span", {}, h("i", { class: `lv${i}` }), w))),
-    tip];
+    grid, h("p", { class: "axis", text: "Hour of the day (24-h clock) →" }), camKey(), tip];
+}
+// key for the blended camera colours: one bar sliding from Clear to Jammed
+function camKey() {
+  return h("div", { class: "camkey", "aria-hidden": "true" }, h("i"),
+    h("div", {}, ...L.CAM_LEVELS.map(w => h("span", { text: w }))));
 }
 
 // camera viewer: tap to open, pinch / wheel / buttons to zoom, drag to pan (as V1)

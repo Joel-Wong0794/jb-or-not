@@ -57,7 +57,7 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .seg + .seg { margin-top: 8px; }
 .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--ink2);
   padding: 4px 6px; line-height: 1.25; }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--secband); color: #fff; font-weight: 600; }
 .dirs button { min-height: 52px; }
 .dirs small { display: block; font-size: 12px; opacity: .85; font-weight: 400; }
 
@@ -109,7 +109,7 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 12px 0 8px; }
 .days button { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--tile);
   color: var(--ink); padding: 0; }
-.days button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink);
+.days button[aria-pressed="true"] { background: var(--secband); color: #fff; border-color: var(--secband);
   font-weight: 600; }
 .seg.tabs { margin: 8px 0 4px; }
 /* the picked day hour by hour: hour, bar (one scale for the bus's whole week), minutes; tap a row to pick it */
@@ -158,6 +158,13 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .heat .c.slow, .heatkey i.slow { background: var(--slow); }
 .heat .c.usual, .heatkey i.usual { background: var(--usual); }
 /* camera levels (usual traffic grid): Clear a pale green, Moderate green, Busy amber, Jammed red */
+/* camera levels; the camera grids blend between them by the hour's average (logic.camBlend) */
+:root { --cam0: color-mix(in srgb, var(--quick) 35%, var(--tile)); --cam1: var(--quick); --cam2: var(--moderate);
+  --cam3: var(--slow); }
+.camkey { margin: 8px 0 2px; }
+.camkey i { display: block; height: 10px; border-radius: 5px;
+  background: linear-gradient(90deg in oklab, var(--cam0), var(--cam1), var(--cam2), var(--cam3)); }
+.camkey div { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2); margin-top: 3px; }
 .heat .c.lv0, .heatkey i.lv0 { background: color-mix(in srgb, var(--quick) 35%, var(--tile)); }
 .heat .c.lv1, .heatkey i.lv1 { background: var(--quick); }
 .heat .c.lv2, .heatkey i.lv2 { background: var(--moderate); }
