@@ -252,5 +252,4 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 .about a { color: var(--accent); }
 .about .close { width: 100%; margin-top: 8px; color: var(--ink); }
 
-footer { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--line); }
 
