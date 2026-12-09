@@ -379,7 +379,7 @@ function renderCamRating() {
     fold.addEventListener("toggle", () => store.set("camweek", fold.open ? "1" : ""));
   }
   $("#camrate").replaceChildren(...week,
-    ...(week.length ? [h("p", { class: "note", text: "Cars and lorries on the road, rated by a model from the image. Buses can differ." })] : []));
+    ...(week.length ? [h("p", { class: "note", text: "General traffic condition rated by a model from LTA live feed. Bus lanes can differ, see 'Bus Status' for a sensing." })] : []));
 }
 // today so far for one side, in the usual week's hour blocks (each hour's average, as a blended colour; hours still
 // to come dashed); the current hour is outlined. Tap a block for its hour.
