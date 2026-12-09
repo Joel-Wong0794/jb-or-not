@@ -161,7 +161,7 @@ def day_type(day):
 
 @lru_cache(maxsize=None)
 def special_day(day):
-    """A public holiday, its eve or the last day of a long weekend: left out of Plan your day."""
+    """A public holiday, its eve or the last day of a long weekend (kept in the typical figures since 9 Dec 2026)."""
     return C.is_special(str(day)[:10])
 
 
@@ -212,13 +212,8 @@ def best_worst(stats, group, n=3):
 
 
 def typical_trips(trips):
-    """Kept trips on ordinary days: public holidays, their eves and last days of long weekends left out."""
-    t = trips[trips.ok.astype(bool)]
-    if "day_type" in t:
-        t = t[t.day_type != "holiday"]
-    if "special" in t:
-        t = t[~t.special.astype(bool)]
-    return t
+    """Kept trips on every day of the window, holidays included: the typical shows the past 4 weeks as they were."""
+    return trips[trips.ok.astype(bool)]
 
 
 def bus_gaps(departures, gaps, direction="jb-sg"):
@@ -227,11 +222,11 @@ def bus_gaps(departures, gaps, direction="jb-sg"):
     Median, P25, P75 per weekday, group and hour the earlier bus left; n = gaps in that hour. Two buses leaving in the
     same minute give a 0-min gap. `departures` (T.find_departures) cover every bus that has GPS on by the time it
     leaves, arrival seen or not, but a bus never seen leaving merges two gaps into one long one. Gaps that overlap a
-    polling gap and special days are left out.
+    polling gap are left out; holidays count like any other day.
     """
     # This is the "A bus every N min" figure. Example: departures 08:04, 08:10, 08:10, 08:25 -> gaps 6, 0, 15.
     cols = ["direction", "weekday", "group", "slot", "n", "median", "p25", "p75", "days"]  # days = service days behind it
-    t = departures[~departures.special.astype(bool)] if "special" in departures else departures
+    t = departures
     if "day_type" in t:
         t = t[t.day_type != "holiday"]
     if t.empty:
@@ -258,18 +253,16 @@ def departures_per_hour(trips, runs, direction="jb-sg"):
     """Average buses seen leaving the berth per hour, per group, weekday and slot (a lower bound).
 
     Averaged only over days that were polled in that slot, so a partial first day or today's future hours don't
-    dilute it. Special days (holidays, eves, last days of long weekends) are left out of both counts.
+    dilute it. Every day counts, holidays included.
     """
     cols = ["group", "weekday", "slot", "per_hour"]
     d = T.departures_seen(trips)
     if d.empty:
         return pd.DataFrame(columns=cols)
-    d = d[~d.service_day.map(special_day).astype(bool)]
     polled = runs[(runs.ok == 1) & (runs.stop == DIRECTIONS[direction]["board"])]
     t = pd.to_datetime(polled.polled_at)
     cov = pd.DataFrame({"service_day": t.map(service_day), "slot": t.dt.floor(f"{SLOT_MIN}min").dt.strftime("%H:%M")})
     cov = cov.drop_duplicates()
-    cov = cov[~cov.service_day.map(special_day).astype(bool)]
     cov = cov.assign(weekday=pd.to_datetime(cov.service_day).dt.strftime("%a"))
     n_days = cov.groupby(["weekday", "slot"]).size().rename("n_days")
     d = d.assign(weekday=pd.to_datetime(d.service_day).dt.strftime("%a"))
@@ -377,8 +370,8 @@ def cover_level(share):
 
 
 def plan_stats(trips):
-    """Ride per direction, weekday, group and slot (special days left out), and the dates behind each direction x weekday."""
-    # This is the "typical ride": e.g. every good ride on a normal Saturday leaving 18:00-19:00 in the last 4 weeks
+    """Ride per direction, weekday, group and slot (every day of the window), and the dates behind each direction x weekday."""
+    # This is the "typical ride": e.g. every good ride on a Saturday leaving 18:00-19:00 in the last 4 weeks
     # -> median 9 min, usually 7-12 min. `dates` lists which Saturdays went into it (shown under the chart).
     t = typical_trips(trips)
     stats = T.slot_stats(t, by=("direction", "weekday", "group", "slot"))

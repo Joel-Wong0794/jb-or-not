@@ -280,11 +280,11 @@ def test_bus_gaps_go_to_the_hour_the_first_bus_left():
     assert s.loc["16:00", "median"] == 10 and "17:00" not in s.index
 
 
-def test_bus_gaps_skip_polling_gaps_and_special_days():
+def test_bus_gaps_skip_polling_gaps_but_keep_special_days():
     deps = (("170", "17:00", True), ("170", "17:10", True), ("170", "17:20", True), ("170", "17:30", True))
     assert len(gaps_of(deps)) == 1
     assert gaps_of(deps, gaps=[("17:05", "17:09")]).empty  # one gap left out -> n = 2, hidden
-    assert gaps_of(deps, special="ph_eve").empty
+    assert len(gaps_of(deps, special="ph_eve")) == 1  # holidays and their eves count like any day
 
 
 def test_bus_gaps_shown_only_where_departures_are_well_covered(tmp_path):
@@ -376,12 +376,12 @@ def test_heatmap_labels_mark_public_holidays():
     assert D.heat_label("2026-10-13") == "Tue 13 Oct"
 
 
-def test_plan_stats_leaves_out_holidays_eves_and_last_days():
+def test_plan_stats_keeps_holidays_eves_and_last_days():
     rows = [{"direction": "jb-sg", "service": "170", "service_day": d, "left_a": pd.Timestamp(f"{d} 09:{10 + i}"),
              "ride_min": 10, "ok": True, "day_type": D.day_type(d), "special": D.special_day(d)}
             for d in ("2026-12-17", "2026-12-24", "2026-12-31") for i in range(3)]  # Thu; Christmas eve; Thu
     stats, dates = D.plan_stats(pd.DataFrame(rows))
-    assert dates[("jb-sg", "Thu")] == ["2026-12-17"]  # both eves (24 and 31 Dec) left out
+    assert dates[("jb-sg", "Thu")] == ["2026-12-17", "2026-12-24", "2026-12-31"]  # eves kept: the past 4 weeks as they were
 
 
 def test_service_day_labels():
