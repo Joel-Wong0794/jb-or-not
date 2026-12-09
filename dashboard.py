@@ -3,7 +3,7 @@
 Everything is recomputed from the raw polls in the window: polls -> trips (trips.py) -> tiles, charts, tables.
 """
 # Big picture: cron runs this every 15 min. main() -> build():
-#   1. load:            read the last 8 weeks of raw polls from the database (only the columns needed);
+#   1. load:            read the last 4 weeks of raw polls from the database (only the columns needed);
 #   2. trips.py:        turn GPS fixes into bus tracks, then into rides and departures, for both directions;
 #   3. calculations:    typical ride and gap between buses per weekday x hour (median + middle half), the
 #                       "Right now" figures for the last hour, best/worst hours;
@@ -212,7 +212,7 @@ def best_worst(stats, group, n=3):
 
 
 def typical_trips(trips):
-    """Kept trips on every day of the window, holidays included: the typical shows the past 8 weeks as they were."""
+    """Kept trips on every day of the window, holidays included: the typical shows the past 4 weeks as they were."""
     return trips[trips.ok.astype(bool)]
 
 
@@ -371,7 +371,7 @@ def cover_level(share):
 
 def plan_stats(trips):
     """Ride per direction, weekday, group and slot (every day of the window), and the dates behind each direction x weekday."""
-    # This is the "typical ride": e.g. every good ride on a Saturday leaving 18:00-19:00 in the last 8 weeks
+    # This is the "typical ride": e.g. every good ride on a Saturday leaving 18:00-19:00 in the last 4 weeks
     # -> median 9 min, usually 7-12 min. `dates` lists which Saturdays went into it (shown under the chart).
     t = typical_trips(trips)
     stats = T.slot_stats(t, by=("direction", "weekday", "group", "slot"))
@@ -541,7 +541,7 @@ def tile_html(label, value, note):
 def coverage_html(cover, today):
     """The 'Data collected' strip: a calendar of the window (rows = weeks, columns = Mon-Sun), one square per day,
     coloured complete / partial / missing, ★ for a public holiday. Plain HTML + CSS, collapsed by default."""
-    # Like GitHub's contribution graph, but with weeks as rows: 8 weeks fit a phone better that way, and each column
+    # Like GitHub's contribution graph, but with weeks as rows: 4 weeks fit a phone better that way, and each column
     # is one weekday, i.e. exactly the days behind that weekday's Plan your day chart.
     shown = {d: s for d, s in cover.items() if s is not None}
     full = sum(cover_level(s) == "full" for s in shown.values())
@@ -871,14 +871,14 @@ def page_html(direction, stats, dates, waits, deps, trips14, days, now, today, l
                    f'({live_window(pd.Timestamp(now))})</p><div class="tiles">' + tile_html("Bus every", *gap)
                    + tile_html("Ride", *now_tile(trips14, group, pd.Timestamp(now))) + "</div></div>")
     out += [f"<h2>{PLAN_TITLE}</h2>",
-           '<p class="note">Select a day and hour to see typical wait (past 8 weeks)</p>',
+           '<p class="note">Select a day and hour to see typical wait (past 4 weeks)</p>',
            f'<div class="days" data-default="{weekday_today}">'
            + "".join(f'<button type="button" data-day="{w}" aria-pressed="false">{w}</button>' for w in WEEKDAYS)
            + "</div>",
            '<label class="hourpick">Hour <select class="hours">'
            + "".join(f'<option value="{h % 24:02d}">{h % 24:02d}:00–{(h + 1) % 24:02d}:00</option>' for h in HOURS)
            + "</select></label>",
-           coverage_html(cover, today),  # Data collected: which of the 8 weeks behind these charts were polled
+           coverage_html(cover, today),  # Data collected: which of the 4 weeks behind these charts were polled
            f'<script type="application/json" class="typical" data-dir="{direction}">'
            f"{json.dumps(typical_data(direction, stats, waits), separators=(',', ':'))}</script>"]
     ok14 = trips14[trips14.ok.astype(bool)]  # astype: an empty "ok" column is object, which would pick columns
@@ -935,7 +935,7 @@ def compute(db_path, now):
     """Everything the pages show, as data (no HTML), or None before the first poll. `now` is naive Singapore time.
 
     Runs the trip maths once per build; V1 (build -> dashboard.html) and V2 (data.json) both read from it."""
-    # Step 1: load the last PLAN_DAYS (56) service days of raw data
+    # Step 1: load the last PLAN_DAYS (28) service days of raw data
     today = service_day(now)
     plan_days = [(pd.Timestamp(today) - pd.Timedelta(days=i)).strftime("%Y-%m-%d") for i in range(PLAN_DAYS)]
     runs, polls = load(db_path, f"{plan_days[-1]} {SERVICE_DAY_START_HOUR:02d}:00:00")
@@ -945,7 +945,7 @@ def compute(db_path, now):
     days = [d for d in plan_days[:DASH_DAYS] if d >= first]  # newest first
 
     # Step 2: GPS fixes -> tracks -> trips, for each direction (trips.py), then mark holidays and special days
-    # both directions over the plan window (8 weeks); the heatmap and "Now" use the last DASH_DAYS
+    # both directions over the plan window (4 weeks); the heatmap and "Now" use the last DASH_DAYS
     all_tracks = {d: T.link_tracks(T.gps_points(polls, direction=d)) for d in DIRECTIONS}
     # add_lost: SG -> JB buses dropped from LTA's list mid-Causeway get an estimated arrival (trips.estimated)
     found = [T.add_lost(all_tracks[d], T.check_trips(T.find_trips(all_tracks[d]), T.poll_gaps(runs, d), d),

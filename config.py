@@ -97,5 +97,5 @@ MIN_TRIP_MIN = 2           # on the corrected ride: drops exactly the trips the 
 MAX_TRIP_MIN = 240
 SERVICE_DAY_START_HOUR = 3  # a "service day" runs 03:00 -> 02:59, so a 00:40 bus counts with the evening before it
 DASH_DAYS = 14             # the "last 14 days" heatmap
-PLAN_DAYS = 56             # "Plan your day" window: 8 of each weekday, every day kept (holidays too)
+PLAN_DAYS = 28             # "Plan your day" window: 4 of each weekday, every day kept (holidays too)
 MIN_TRIPS_PER_SLOT = 3     # an hour with fewer rides (or gaps) than this is hidden: too little data to trust

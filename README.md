@@ -46,7 +46,7 @@ Pick a direction (**Going to JB** or **Returning to Singapore**) and a bus (**16
 | **Crossing 12 min** | Time on the bus from one checkpoint to the other. Immigration queues are not included |
 | **Quicker / Usual / Slower**, **More often / Usual / Less often** | The ride time and the bus frequency compared with a normal hour on the same weekday. Every colour comes with a word, so you never have to rely on colour alone |
 | **expected** (in the Now block) | A short-term estimate: the usual for this hour, adjusted by how the last hour actually ran |
-| **usually** | The typical value for this weekday and hour over the past 8 weeks, every day included (holidays too) |
+| **usually** | The typical value for this weekday and hour over the past 4 weeks, every day included (holidays too) |
 | **N days** | How many days a figure is based on. Under 3 days is marked *rough* |
 | **Bus Interval / Causeway Crossing Duration** | Switches Plan your day between the time between buses and the time to cross |
 | **Data is N min old** | Appears only when an update is late, so you never trust old numbers by mistake |
@@ -60,7 +60,7 @@ This is the approach in brief; the detailed method is kept private.
 - **Measured, not timetabled.** Live public transport data is collected every minute, 24/7, and turned into real checkpoint-to-checkpoint ride times and waits. That's over 16,000 measured rides since collection began in October 2026.
 - **A small computer-vision model reads the traffic camera.** It rates each direction of the bridge separately. It was trained on hand-rated pictures and tuned to how a regular commuter would describe the road. It runs on a tiny server with no GPU and no paid AI service.
 - **Checked against reality.** The camera rating was tested against a person's ratings on days it had never seen, and against measured bus rides. The *expected* estimate was replayed over 36 past days and was more accurate than either the usual value or the last hour alone.
-- **Honest about uncertainty.** Every figure says how many days it rests on, thin data is shown faded, and the usual values are the past 8 weeks as they happened, holidays included.
+- **Honest about uncertainty.** Every figure says how many days it rests on, thin data is shown faded, and the usual values are the past 4 weeks as they happened, holidays included.
 - **Runs for almost nothing.** The whole system runs on a free-tier cloud machine (a few cents a month), and the page is a static site.
 - **Nothing goes live untested.** Automated tests run on every change, and only a passing version is deployed.
 
