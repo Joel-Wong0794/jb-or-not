@@ -360,7 +360,7 @@ export function cameraWeek(week, side) {
 }
 // The usual level for the current Singapore weekday and hour on one side (from the usual week), for the line
 // under the cameras; null when there is no usual value there yet.
-const DAY_FULL = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday",
+export const DAY_FULL = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday",
   Sun: "Sunday" };
 export function cameraUsualNow(week, side, nowMs) {
   const s = week && week[side];
@@ -388,5 +388,32 @@ export function cameraToday(today, side) {
     if (!got.length) return { hh, v: null, cls: "", text: head + "no reading" };
     const sc = got.reduce((a, b) => a + b, 0) / got.length, v = Math.min(3, Math.max(0, Math.round(sc)));
     return { hh, v, bg: camBlend(sc), cls: `lv${v}`, text: head + camWords(sc) + (k * 6 + 6 > raw.length ? " so far" : "") };
+  });
+}
+
+// Today so far for Bus status, drawn like the camera's today row: one block per service hour (05 -> 01), coloured by
+// today's figure for that hour against this weekday's usual (statusOf / dayBase, as every bus colour on the page).
+// kind "gap" = today's bus interval (g.today_gaps, from Python), "ride" = median of today's crossings that left in
+// that hour (at least rules.min_trips of them). Hours still to come are dashed ("nil"); their text gives the usual.
+// [{ hh, v, cls, text }] (cls = quick / usual / slow, "" = too few buses, "nil" = to come); null without a group.
+export function busToday(g, kind, { day, hour, rules }) {
+  if (!g) return null;
+  const nowX = hour < 3 ? hour + 24 : hour, base = dayBase(g, day, kind), min = (rules && rules.min_trips) || 3;
+  const fig = m => (kind === "gap" ? `a bus every ${Math.round(m)} min` : `${Math.round(m)} min to cross`);
+  const med = v => { const s = [...v].sort((a, b) => a - b), i = Math.floor(s.length / 2);
+    return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+  return HOURS.map((hh, k) => {
+    const u = g.typical && g.typical[day] && g.typical[day][hh] && g.typical[day][hh][kind];
+    const usual = u && u.median !== null && u.median !== undefined ? u.median : null;
+    if (5 + k > nowX) return { hh, v: null, cls: "nil", text: `${hourLabel(hh)}: not yet` + (usual === null ? "" : ` · usually ${fig(usual)}`) };
+    const head = hourLabel(hh) + (5 + k === nowX ? " so far" : "");
+    let v = null;
+    if (kind === "gap") { const x = g.today_gaps && g.today_gaps[hh]; v = x ? x.median : null; }
+    else { const r = (g.today || []).filter(t => t.left.slice(0, 2) === hh && t.ride !== null).map(t => t.ride);
+      v = r.length >= min ? med(r) : null; }
+    if (v === null) return { hh, v: null, cls: "", text: `${head}: too few buses seen` };
+    const st = statusOf(v, base, kind);
+    return { hh, v: Math.round(v), cls: st ? st.key : "",
+      text: `${head}: ${fig(v)}` + (usual === null ? "" : ` (usually ${Math.round(usual)})`) + (st ? ` · ${st.word}` : "") };
   });
 }

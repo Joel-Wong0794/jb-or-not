@@ -966,6 +966,7 @@ def compute(db_path, now):
     for direction in DIRECTIONS:
         mine = all_trips[all_trips.direction == direction]
         per_dir[direction] = {
+            "poll_gaps": T.poll_gaps(runs, direction),
             "waits": bus_gaps(all_deps[direction], T.poll_gaps(runs, direction), direction),
             "deps": departures_per_hour(all_deps[direction], runs, direction),
             "trips14": mine[mine.service_day.isin(days)].reset_index(drop=True),
@@ -1050,6 +1051,9 @@ def group_json(c, direction, group):
     dots = ok[ok.service_day == today].sort_values("left_a")
     agg = ok.assign(h=hour_x(ok.left_a).astype(int)).groupby(["service_day", "h"]).ride_min.agg(["median", "size"])
     dev = ride_deviation(d["trips14"].assign(direction=direction), c["plan_before"], direction, group, now)
+    # today's bus interval per hour (the "today so far" row); day_type dropped so a holiday today still shows
+    mine = d["live_deps"][(d["live_deps"].service_day == today) & (d["live_deps"].group == group)]
+    tg = bus_gaps(mine.drop(columns="day_type", errors="ignore"), d["poll_gaps"], direction) if shown else None
     return {
         "name": group_name(group),
         "gap_shown": shown,  # False: the page says "Not enough data yet" instead of a gap chart (as V1)
@@ -1064,6 +1068,7 @@ def group_json(c, direction, group):
         "departures": departures,
         "today": [{"left": f"{r.left_a:%H:%M}", "ride": num(r.ride_min), "service": r.service,
                    "est": bool(getattr(r, "estimated", False))} for r in dots.itertuples()],
+        "today_gaps": {} if tg is None else {r.slot[:2]: {"median": num(r.median), "n": int(r.n)} for r in tg.itertuples()},
         "heatmap": {"days": list(c["days"]), "hours": [f"{h % 24:02d}" for h in HOURS],
                     "median": [[num(agg["median"].get((day, h))) for h in HOURS] for day in c["days"]],
                     "n": [[int(agg["size"].get((day, h), 0)) for h in HOURS] for day in c["days"]]},

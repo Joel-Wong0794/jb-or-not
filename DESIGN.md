@@ -126,7 +126,7 @@ The look is calm and flat: a warm near-black surface, slightly lighter tiles, on
 
 **Key Characteristics:**
 - Dark by default, light kept as an option (theme button, remembered).
-- Glance first, depth below: cameras → hour strip → planner → folded detail.
+- Glance first, depth below: cameras → today so far → planner → folded detail.
 - Colour encodes the ride band (Quick / Moderate / Slow) and is never the only cue.
 - Flat tonal layers (surface → tile), no shadows.
 - Phone-first: 375 px wide, 44 px touch targets, no sideways scroll.
@@ -175,7 +175,7 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 ### Hierarchy
 - **Display** (700, 34px, line-height 1.1; 40px in the full-width Typical block): the one big minute figure per block. Always tabular numbers.
 - **Headline** (700, 20px, 1.3): page title only.
-- **Title** (700, 18px): section headings (Now and next 3 hours, Live cameras, Plan your day). Sub-headings 15px / 600 in muted ink.
+- **Title** (700, 18px): section headings (Live cameras, Plan your day). Sub-headings 15px / 600 in muted ink.
 - **Body** (400, 16px, 1.5): base size; controls inherit it.
 - **Label** (13–14px): notes, legends, tooltips, status words (650), block hour labels (14px / 650).
 - **Caption** (11–12px): "from N days", heatmap and calendar labels.
@@ -189,11 +189,11 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 
 A single column, `max-width: 760px`, centred, 16px side padding, built for 375 px phones first. From 1024 px wide (laptops, desktops) the column fills the whole screen (16px side padding, no maximum); everything inside already scales with the width, except the cameras, which stop at 900px each.
 
-- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction) → warning lines → **Traffic condition** (live cameras, "Usually <level> at this time on a <weekday>" line, usual traffic fold) → **Bus status** (bus picker, hour strip, How to read this, Plan your day: Wait / Ride choice, week grid, days, hour by hour, More detail (Crossing tab only), data calendar). How it is measured lives in the (?) About dialog, no footer. A round (?) button floats bottom-right on every screen.
+- **Order (fixed):** header (title, updated time, Share, theme) → sticky bar (direction) → warning lines → **Traffic condition** (live cameras, "Usually <level> at this time on a <weekday>" line, usual traffic fold) → **Bus status** (bus picker, today so far, headline line, How to read this, Plan your day: Wait / Ride choice, week grid, days, hour by hour, More detail (Crossing tab only), data calendar). How it is measured lives in the (?) About dialog, no footer. A round (?) button floats bottom-right on every screen.
 - **Sticky bar:** the direction toggle stays at the top while scrolling. The bus picker is the first thing in Bus status and pins just under it while that section is on screen (CSS sticky inside the section; its offset is the direction bar's measured height).
-- **Headings:** the two blocks are `h2` at 22px in white on a solid **blue** band (`secband` #3a5a80 slate blue, both themes; white text 7.1:1) running edge to edge across the screen, text lined up with the content. Same blue for both blocks; blue is not a status colour; Live cameras, Now and next 3 hours and Plan your day are `h3` at 18px; titles inside Plan your day are `h4` at 15px in `ink2`.
+- **Headings:** the two blocks are `h2` at 22px in white on a solid **blue** band (`secband` #3a5a80 slate blue, both themes; white text 7.1:1) running edge to edge across the screen, text lined up with the content. Same blue for both blocks; blue is not a status colour; Live cameras and Plan your day are `h3` at 18px; titles inside Plan your day are `h4` at 15px in `ink2`.
 - **Usual-now line:** under the cameras, bold, a 12px dot in the level colour (Clear and Moderate green, Busy amber, Jammed red) plus the word. Hidden when the usual week has no value for this weekday and hour.
-- **Hour strip:** 4 equal columns (`repeat(4, minmax(0, 1fr))`, 6px gap), about 81px each at 375px. Now + the next 3 hours.
+- **Bus today so far:** the camera today row's look: a bordered box, a block per hour 05–01 in two labelled rows (Interval where shown, Crossing; 62px label column), coloured Better / Usual / Worse against a usual hour of that weekday, current hour outlined, hours to come dashed; tap = caption line. The headline sits under it, as the camera usual line does.
 - **Day buttons:** 7 equal columns, 4px gap.
 - **Cameras:** auto-fit columns of at least 260px (one column on a phone, two on wider screens).
 - **Heatmap:** 76px label column + 21 hour columns (05–01h), 2px gap.
@@ -209,7 +209,7 @@ Flat. Depth is tonal only: the page is `surface`, anything you can read or tap s
 
 ## Shapes
 
-Soft rectangles. Radius grows with the size of the thing: 2px heatmap cells, 3px legend swatches, 5px calendar cells, 8px tooltips and warning lines, 10px buttons, inputs and camera images, 12px hour blocks and the segmented track. Borders are 1px `line`; the hour block has a 4px coloured top edge in its status colour; a warning line has a 4px left stripe.
+Soft rectangles. Radius grows with the size of the thing: 2px heatmap cells, 3px legend swatches, 5px calendar cells, 8px tooltips and warning lines, 10px buttons, inputs and camera images, 12px chart boxes and the segmented track. Borders are 1px `line`; a warning line has a 4px left stripe.
 
 ## Components
 

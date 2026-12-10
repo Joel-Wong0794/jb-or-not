@@ -73,37 +73,8 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .warn.stale { border-left-color: var(--slow); }
 .topbtns { display: flex; gap: 6px; flex-shrink: 0; }
 
-/* the "now + 3 hours" strip: 4 blocks in one row, big numbers */
-.striph { margin-top: 20px; }
-.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.blk { text-align: left; background: var(--tile); border: 0; border-top: 4px solid var(--line); border-radius: 12px;
-  padding: 8px 8px 10px; color: var(--ink); min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.blk.quick { border-top-color: var(--quick); } .blk.moderate { border-top-color: var(--moderate); }
-.blk.slow { border-top-color: var(--slow); } .blk.usual { border-top-color: var(--usual); }
-.blk .t { font-size: 14px; font-weight: 650; white-space: nowrap; }
-.blk .src { font-size: 11px; color: var(--ink2); }
-.blk .big { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 4px; }
-.blk .big small { font-size: 13px; font-weight: 500; margin-left: 2px; }
-.blk .st { font-size: 13px; font-weight: 650; }
-.blk .st.quick { color: var(--quick); } .blk .st.usual { color: var(--usual); } .blk .st.slow { color: var(--slow); }
-.blk .ev, .blk .ba { font-size: 12px; color: var(--ink2); line-height: 1.35; }
-.blk .lbl { font-size: 11px; color: var(--ink2); margin-top: 4px; }
-.blk .lbl + .big { margin-top: 0; }
-.blk .rl2 { font-size: 12px; color: var(--ink2); line-height: 1.35; margin-top: 2px; }
-.blk .rl2 b { color: var(--ink); font-weight: 650; white-space: nowrap; }
-.blk .rl2 .st { font-size: 12px; }
-.blk.rough .big, .blk.rough .st { opacity: .55; }
-.blk.rough { border-top-style: dashed; }
-.blk:disabled { cursor: default; }
 .howto ul { margin: 4px 0 0; padding-left: 18px; }
 .howto li { margin: 2px 0; }
-
-/* tiles */
-/* the Typical block under the hour picker: the strip's block, full width */
-.blk.wide { width: 100%; margin-top: 16px; padding: 12px 14px 14px; }
-.blk.wide .t { font-size: 15px; white-space: normal; }
-.blk.wide .big { font-size: 40px; }
-.blk.wide .rl2, .blk.wide .rl2 .st, .blk.wide .ba { font-size: 14px; }
 
 /* planner */
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 12px 0 8px; }
@@ -150,7 +121,7 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .heat .hh { color: var(--ink2); text-align: left; overflow: visible; white-space: nowrap; }
 .heat .rl { color: var(--ink2); white-space: nowrap; padding-right: 4px; line-height: 16px; }
 .heat .c { height: 16px; border-radius: 2px; background: var(--tile); }
-/* heatmap squares in the strip's colours, against each weekday's usual (the key and tap caption carry the words) */
+/* heatmap squares in the Bus status colours, against each weekday's usual (the key and tap caption carry the words) */
 .heat .c.quick, .heatkey i.quick { background: var(--quick); }
 .heat .c.moderate, .heatkey i.moderate { background: var(--moderate); }
 .heat .c.slow, .heatkey i.slow { background: var(--slow); }
@@ -255,8 +226,13 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 
 
 /* each chart (with its heading, axis and key) in a faint rounded box, so it reads as one unit */
-#camtoday, #camrate, #week, #hours, #more .morebody { border: 1px solid var(--line); border-radius: 12px;
+#camtoday, #bustoday, #camrate, #week, #hours, #more .morebody { border: 1px solid var(--line); border-radius: 12px;
   padding: 10px 12px; margin-top: 8px; }
-#camtoday:empty, #camrate:empty, #week:empty, #hours:empty, #more .morebody:empty { display: none; }
-#camtoday > :first-child, #camrate > :first-child, #week > :first-child, #hours > :first-child,
+#camtoday:empty, #bustoday:empty, #camrate:empty, #week:empty, #hours:empty, #more .morebody:empty { display: none; }
+#camtoday > :first-child, #bustoday > :first-child, #camrate > :first-child, #week > :first-child, #hours > :first-child,
 #more .morebody > :first-child { margin-top: 0; }
+
+/* Bus status today so far: like the camera's today row, with a row label per figure */
+.heat.week.bustoday { grid-template-columns: 62px repeat(21, minmax(0, 1fr)); }
+.heatkey i.nil { background: none; outline: 1px dashed var(--line); outline-offset: -1px; }
+#bustoday + .bushead { margin-top: 12px; }
