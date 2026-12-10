@@ -285,6 +285,7 @@ def test_bus_gaps_skip_polling_gaps_but_keep_special_days():
     assert len(gaps_of(deps)) == 1
     assert gaps_of(deps, gaps=[("17:05", "17:09")]).empty  # one gap left out -> n = 2, hidden
     assert len(gaps_of(deps, special="ph_eve")) == 1  # holidays and their eves count like any day
+    assert len(gaps_of(deps, day_type="holiday", special=True)) == 1  # the public holiday itself too (past 4 weeks)
 
 
 def test_bus_gaps_shown_only_where_departures_are_well_covered(tmp_path):

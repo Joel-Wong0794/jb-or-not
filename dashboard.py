@@ -227,8 +227,6 @@ def bus_gaps(departures, gaps, direction="jb-sg"):
     # This is the "A bus every N min" figure. Example: departures 08:04, 08:10, 08:10, 08:25 -> gaps 6, 0, 15.
     cols = ["direction", "weekday", "group", "slot", "n", "median", "p25", "p75", "days"]  # days = service days behind it
     t = departures
-    if "day_type" in t:
-        t = t[t.day_type != "holiday"]
     if t.empty:
         return pd.DataFrame(columns=cols)
     # sort the departures, then gap = this departure - the previous one of the same group on the same service day
@@ -1051,9 +1049,9 @@ def group_json(c, direction, group):
     dots = ok[ok.service_day == today].sort_values("left_a")
     agg = ok.assign(h=hour_x(ok.left_a).astype(int)).groupby(["service_day", "h"]).ride_min.agg(["median", "size"])
     dev = ride_deviation(d["trips14"].assign(direction=direction), c["plan_before"], direction, group, now)
-    # today's bus interval per hour (the "today so far" row); day_type dropped so a holiday today still shows
+    # today's bus interval per hour (the "today so far" row)
     mine = d["live_deps"][(d["live_deps"].service_day == today) & (d["live_deps"].group == group)]
-    tg = bus_gaps(mine.drop(columns="day_type", errors="ignore"), d["poll_gaps"], direction) if shown else None
+    tg = bus_gaps(mine, d["poll_gaps"], direction) if shown else None
     return {
         "name": group_name(group),
         "gap_shown": shown,  # False: the page says "Not enough data yet" instead of a gap chart (as V1)
