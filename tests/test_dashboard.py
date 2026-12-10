@@ -579,7 +579,7 @@ def test_data_json_contract(tmp_path):
         assert list(page["groups"]) == [D.group_key(g) for g in D.BUS_ORDER]
         for g in page["groups"].values():
             assert {"name", "gap_shown", "live", "forecast", "typical", "best", "worst", "best_text", "departures",
-                    "today", "heatmap"} <= set(g)
+                    "today", "today_gaps", "heatmap"} <= set(g)
             assert all(len(hh) == 2 and v == round(v, 1) for hh, v in g["forecast"].items())
             assert set(g["live"]) == {"window", "ride", "gap"}
             for live in (g["live"]["ride"], g["live"]["gap"]):
@@ -591,6 +591,28 @@ def test_data_json_contract(tmp_path):
                     for stat in slot.values():
                         assert set(stat) >= {"median", "p25", "p75", "n", "days"}
                         assert stat["p25"] <= stat["median"] <= stat["p75"] and stat["n"] >= D.MIN_TRIPS_PER_SLOT
+
+
+def test_data_json_today_gaps_per_hour(tmp_path):
+    """Today's bus interval per hour (the Bus status 'today so far' row): bus_gaps over today's departures only."""
+    c, d = simulated_data(tmp_path)
+    for direction, page in d["directions"].items():
+        for key, g in page["groups"].items():
+            assert isinstance(g["today_gaps"], dict)
+            if not g["gap_shown"]:
+                assert g["today_gaps"] == {}
+                continue
+            group = next(x for x in D.BUS_ORDER if D.group_key(x) == key)
+            deps = c["per_dir"][direction]["live_deps"]
+            mine = deps[(deps.service_day == c["today"]) & (deps.group == group)]
+            want = D.bus_gaps(mine, c["per_dir"][direction]["poll_gaps"], direction)
+            assert g["today_gaps"] == {r.slot[:2]: {"median": D.num(r.median), "n": int(r.n)} for r in want.itertuples()}
+    db = tmp_path / "today.db"  # buses every 5-10 min this morning -> one interval per hour that had >= 3 gaps
+    fill_db(db, random_buses(20, first=f"{DAY} 06:00", headway=(5, 10), seed=7), f"{DAY} 05:30", f"{DAY} 09:30")
+    now = datetime.fromisoformat(f"{DAY} 09:30:30")
+    g = D.data_json(D.compute(db, now), now)["directions"]["jb-sg"]["groups"][D.group_key("160/170/170X")]
+    assert set(g["today_gaps"]) >= {"06", "07"}
+    assert all(v["n"] >= D.MIN_TRIPS_PER_SLOT and 5 <= v["median"] <= 10 for v in g["today_gaps"].values())
 
 
 def test_data_json_matches_the_v1_numbers(tmp_path):

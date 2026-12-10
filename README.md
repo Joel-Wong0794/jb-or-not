@@ -32,7 +32,7 @@ The page answers three questions, in order:
 | Question | Section | What you see |
 |---|---|---|
 | **What's the road like right now?** | Traffic condition | The live Causeway camera, with the traffic in your direction rated **Clear / Moderate / Busy / Jammed**, and how busy it usually is at this hour on this weekday |
-| **If I go now, how long will it take?** | Now and next 3 hours | How often a bus leaves and how long it takes to cross the Causeway, now and for each of the next three hours |
+| **How are the buses running today?** | Today so far | One block per hour for the bus interval and the crossing, coloured against a usual hour of that weekday, with a one-line summary of the last hour |
 | **When is the best time to go?** | Plan your day | A typical week at a glance (weekday × hour), then any day hour by hour |
 
 Pick a direction (**Going to JB** or **Returning to Singapore**) and a bus (**160 / 170 / 170X** or **950**) at the top. Everything below follows that choice.
@@ -51,7 +51,7 @@ Pick a direction (**Going to JB** or **Returning to Singapore**) and a bus (**16
 | **Bus Interval / Causeway Crossing Duration** | Switches Plan your day between the time between buses and the time to cross |
 | **Data is N min old** | Appears only when an update is late, so you never trust old numbers by mistake |
 
-**How you'd use it.** Say it's Sunday afternoon in JB. Open the page, choose *Returning to Singapore*, and look at the camera: is the road towards Woodlands *Jammed*, and is that usual for now? Then check *Now and next 3 hours*: if the ride is *Slower* now but *Usual* in two hours, have dinner first. *Plan your day* shows which Sunday hours are usually quickest, for next time.
+**How you'd use it.** Say it's Sunday afternoon in JB. Open the page, choose *Returning to Singapore*, and look at the camera: is the road towards Woodlands *Jammed*, and is that usual for now? Then check *Today so far*: if the crossing has been red all afternoon, tap the next hours to see what is usual then, and have dinner first. *Plan your day* shows which Sunday hours are usually quickest, for next time.
 
 ## What makes it work
 

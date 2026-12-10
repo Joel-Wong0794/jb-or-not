@@ -49,7 +49,7 @@ async function load() {
   }
   if (!r.ok) { if (!data) showMsg("No data yet."); return; }
   const v = r.headers.get("etag") || r.headers.get("last-modified");
-  if (data && v && v === version) {  // unchanged since the last check; a new hour still moves the strip on
+  if (data && v && v === version) {  // unchanged since the last check; a new hour still moves today so far on
     renderStale();  // the data's age keeps growing even when nothing new arrives
     if (nowParts().hour !== renderedHour || isStale() !== renderedStale) render();
     else if (camSlot() !== renderedCamSlot) renderCamRating();  // the usual week outlines the current 10 min
@@ -132,40 +132,8 @@ function renderBar() {
 }
 
 
-// One block (strip hour or Typical): "Bus every" as the big number where the gap is shown, then "Crossing N min";
-// else the ride is the big number. Each figure carries its own word (More often / Usual / Less often for the gap,
-// Quicker / Usual / Slower for the ride: against this weekday's usual, logic.statusOf); the top border follows the
-// big number.
-// button: strip blocks are tappable (open that hour in Plan your day); src: show "live" / "usually".
-function blockEl(b, { button = false, src = true } = {}) {
-  const lead = b.lead === "gap" ? b.gapStatus : b.status;
-  const cls = ["blk", lead ? lead.key : "none", b.rough ? "rough" : ""].filter(Boolean).join(" ");
-  const word = st => h("span", { class: `st${st ? " " + st.key : ""}`, text: st ? st.word : " " });
-  const from = ({ live: "live", expected: "expected", usual: "usually" })[b.kind] || "";
-  const num = v => (v === null ? "—" : String(Math.round(v)));
-  const big = (value, what) => [h("span", { class: "lbl", text: what }),
-    h("span", { class: "big" }, num(value), value === null ? null : h("small", { text: "min" }))];
-  const rideLine = h("span", { class: "rl2" }, "Crossing ", h("b", { text: `${num(b.ride)} min` }),
-    " ", b.status ? word(b.status) : null);
-  const label = [b.label, from,
-    b.gap === null ? "" : `a bus every ${Math.round(b.gap)} min` + (b.gapStatus ? `, ${b.gapStatus.word}` : ""),
-    b.ride === null ? b.basis : `${num(b.ride)} min to cross the Causeway` + (b.status ? `, ${b.status.word}` : ""),
-    b.ride === null ? "" : `based on ${b.basis}`].filter(Boolean).join(", ");
-  const attrs = button
-    ? { type: "button", class: cls, "data-strip": b.hh, disabled: !L.HOURS.includes(b.hh), "aria-label": label }
-    : { class: cls + " wide", role: "group", "aria-label": label };
-  return h(button ? "button" : "div", attrs,
-    // "usually" is the default, so it is only read out (aria-label); "live" / "expected" are shown
-    h("span", { class: "t", text: b.label }),
-    src ? h("span", { class: "src", text: b.kind === "live" || b.kind === "expected" ? from : " " }) : null,
-    ...(b.lead === "gap" ? [...big(b.gap, "Bus every"), word(b.gapStatus), rideLine]
-      : [...big(b.ride, "Crossing"), word(b.status)]),
-    // no day count or "rough" under a usual figure (clutter): a rough block is drawn faded instead
-    h("span", { class: "ba", text: b.kind === "usual" ? "" : b.basis }));
-}
-
-// Now and next 3 hours: now = live (the hour before the build), later hours = the usual for today's weekday.
-// The maths of which figure goes where is in logic.js (stripBlocks, tested); this only draws it.
+// Bus status: the warning line, today so far (busToday) and the headline. The headline reads the Now block of
+// logic.stripBlocks (live / expected / usual, tested); it is redrawn each new hour even without new data.
 let renderedHour = null, renderedStale = null;
 const isStale = () => !!(data && L.staleText(L.ageMinutes(data.generated_at)));
 function renderStrip(g) {
@@ -176,10 +144,8 @@ function renderStrip(g) {
   $("#warn").hidden = !warn;
   $("#warn").textContent = warn;
   const blocks = L.stripBlocks(g, { hour: now.hour, day: now.day, rules: data.rules, stale: renderedStale });
-  // the "live" / "expected" line only when a block has one (then every block gets it, to keep the numbers level)
-  const tag = blocks.some(b => b.kind === "live" || b.kind === "expected");
-  $("#strip").replaceChildren(...blocks.map(b => blockEl(b, { button: true, src: tag })));
-  // headline above the strip, from the Now block, drawn like the camera's usual line
+  busToday(g, now);
+  // headline under today so far, from the Now block, drawn like the camera's usual line
   const hl = L.busHeadline(blocks[0]), line = $("#bushead");
   line.hidden = !hl;
   if (hl) {
@@ -188,6 +154,35 @@ function renderStrip(g) {
       h("span", {}, `${hl.prefix} `, h("strong", { class: "camlv", style: `text-decoration-color: ${c}`, text: hl.main }),
         hl.status ? h("span", { class: `st ${hl.status.key}`, text: ` (${hl.status.word.toLowerCase()})` }) : null, hl.rest));
   }
+}
+
+// Today so far for the picked bus, drawn like the camera's today row: one block per hour, a row for the bus interval
+// (where shown) and one for the crossing, coloured against this weekday's usual (logic.busToday); hours to come dashed.
+// The current hour is outlined. Tap a block for its hour.
+function busToday(g, now) {
+  const box = $("#bustoday"), hh = String(now.hour).padStart(2, "0"), opts = { day: now.day, hour: now.hour, rules: data.rules };
+  const rows = [g.gap_shown && ["Interval", L.busToday(g, "gap", opts)], ["Crossing", L.busToday(g, "ride", opts)]].filter(Boolean);
+  box.hidden = !rows.some(([, cells]) => cells.some(c => c.v !== null));
+  if (box.hidden) return box.replaceChildren();
+  const grid = h("div", { class: "heat week bustoday", role: "grid", "aria-label": `${g.name}: today by hour` });
+  grid.append(h("span", {}), ...L.HOURS.map((x, i) => h("span", { class: "hh", text: i % 3 === 0 ? x : "" })));
+  rows.forEach(([name, cells]) => {
+    grid.append(h("span", { class: "rl", text: name }));
+    cells.forEach(c => grid.append(h("span", { class: ["c", c.cls, c.hh === hh && "sel"].filter(Boolean).join(" "),
+      title: `${name}, ${c.text}`, "data-text": `${name}, ${c.text}` })));
+  });
+  const tip = h("p", { class: "camtip", role: "status", text: "" });
+  grid.addEventListener("click", e => {
+    const c = e.target.closest(".c");
+    if (!c) return;
+    grid.querySelectorAll(".c.sel").forEach(x => x.classList.remove("sel"));
+    c.classList.add("sel");
+    tip.textContent = c.dataset.text;
+  });
+  const key = h("div", { class: "heatkey" }, h("span", { text: `Against a usual ${L.DAY_FULL[now.day]}:` }),
+    ...[["quick", "Better"], ["usual", "Usual"], ["slow", "Worse"]]
+      .map(([k, w]) => h("span", {}, h("i", { class: k }), w)));
+  box.replaceChildren(h("p", { class: "note", text: "Today so far, by hour · tap a block" }), grid, key, tip);
 }
 
 let camsBuilt = false;
@@ -237,7 +232,7 @@ function heatmapParts(page, g) {
     const base = L.dayBase(g, L.weekdayOf(d), "ride");
     grid.append(h("span", { class: "rl", text: L.dayLabel(d) + (ph.has(d) ? " ★" : "") }));
     hm.hours.forEach((hh, c) => {
-      const v = hm.median[r][c], st = L.statusOf(v, base);  // against that date's weekday usual, as the strip
+      const v = hm.median[r][c], st = L.statusOf(v, base);  // against that date's weekday usual, as today so far
       const text = v === null ? `${L.dayLabel(d)}, ${L.slotLabel(hh)}: no trips`
         : `${L.dayLabel(d)}, ${L.slotLabel(hh)}: ${L.minText(v)} (${st && st.word}), from ${hm.n[r][c]} trips`;
       grid.append(h("span", { class: `c${st ? " " + st.key : ""}`, title: text, "data-t": text }));
@@ -528,11 +523,6 @@ document.addEventListener("click", e => {
     setState({ hour: b.dataset.hr });
     const again = $(`#hours [data-hr="${b.dataset.hr}"]`);
     if (again) again.focus({ preventScroll: true });
-  }
-  else if (b.dataset.strip) {  // an hour in the strip: show it in Plan your day (today, that hour outlined)
-    setState({ day: nowParts().day, hour: b.dataset.strip });
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    $("#hours").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 });
 $("#more").addEventListener("toggle", () => {
