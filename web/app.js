@@ -163,7 +163,7 @@ function renderStrip(g) {
 // The current hour is outlined. Tap a block for its hour.
 function busToday(g, now) {
   const box = $("#bustoday"), hh = String(now.hour).padStart(2, "0"), opts = { day: now.day, hour: now.hour, rules: data.rules };
-  const rows = [g.gap_shown && ["Interval", L.busToday(g, "gap", opts)], ["Crossing", L.busToday(g, "ride", opts)]].filter(Boolean);
+  const rows = [g.gap_shown && ["Bus Interval", L.busToday(g, "gap", opts)], ["Crossing Duration", L.busToday(g, "ride", opts)]].filter(Boolean);
   box.hidden = !rows.some(([, cells]) => cells.some(c => c.v !== null));
   if (box.hidden) return box.replaceChildren();
   const grid = h("div", { class: "heat week bustoday", role: "grid", "aria-label": `${g.name}: today by hour` });
