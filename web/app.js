@@ -133,7 +133,7 @@ function renderBar() {
 
 
 // Bus status: the warning line, today so far (busToday) and the headline. The headline reads the Now block of
-// logic.stripBlocks (live / expected / usual, tested); it is redrawn each new hour even without new data.
+// logic.stripBlocks (live, forecast or usual, tested); it is redrawn each new hour even without new data.
 let renderedHour = null, renderedStale = null;
 const isStale = () => !!(data && L.staleText(L.ageMinutes(data.generated_at)));
 function renderStrip(g) {
@@ -157,7 +157,8 @@ function renderStrip(g) {
 }
 
 // Today so far for the picked bus, drawn like the camera's today row: one block per hour, a row for the bus interval
-// (where shown) and one for the crossing, coloured against this weekday's usual (logic.busToday); hours to come dashed.
+// (where shown) and one for the crossing, coloured against this weekday's usual (logic.busToday). Past -> now -> ahead:
+// today's hours solid (the current one so far), hours to come faded (the usual).
 // The current hour is outlined. Tap a block for its hour.
 function busToday(g, now) {
   const box = $("#bustoday"), hh = String(now.hour).padStart(2, "0"), opts = { day: now.day, hour: now.hour, rules: data.rules };
@@ -168,7 +169,7 @@ function busToday(g, now) {
   grid.append(h("span", {}), ...L.HOURS.map((x, i) => h("span", { class: "hh", text: i % 3 === 0 ? x : "" })));
   rows.forEach(([name, cells]) => {
     grid.append(h("span", { class: "rl", text: name }));
-    cells.forEach(c => grid.append(h("span", { class: ["c", c.cls, c.hh === hh && "sel"].filter(Boolean).join(" "),
+    cells.forEach(c => grid.append(h("span", { class: ["c", c.cls, c.mode, c.hh === hh && "sel"].filter(Boolean).join(" "),
       title: `${name}, ${c.text}`, "data-text": `${name}, ${c.text}` })));
   });
   const tip = h("p", { class: "camtip", role: "status", text: "" });
@@ -182,7 +183,9 @@ function busToday(g, now) {
   const key = h("div", { class: "heatkey" }, h("span", { text: `Against a usual ${L.DAY_FULL[now.day]}:` }),
     ...[["quick", "Better"], ["usual", "Usual"], ["slow", "Worse"]]
       .map(([k, w]) => h("span", {}, h("i", { class: k }), w)));
-  box.replaceChildren(h("p", { class: "note", text: "Today so far, by hour · tap a block" }), grid, key, tip);
+  const how = h("div", { class: "heatkey" }, ...[["seen", "Today"], ["ahead", "Usual"]]
+    .map(([m, w]) => h("span", {}, h("i", { class: `usual ${m}` }), w)));
+  box.replaceChildren(h("p", { class: "note", text: "Today, by hour · tap a block" }), grid, key, how, tip);
 }
 
 let camsBuilt = false;
@@ -379,7 +382,7 @@ function camToday(cells, side) {
   const hh = String(nowParts().hour).padStart(2, "0");
   const grid = h("div", { class: "heat week today", role: "grid", "aria-label": `${side.name}: traffic today by hour` });
   grid.append(...L.HOURS.map((x, i) => h("span", { class: "hh", text: i % 3 === 0 ? x : "" })),
-    ...cells.map(c => h("span", { class: ["c", c.cls, c.hh === hh && "sel"].filter(Boolean).join(" "),
+    ...cells.map(c => h("span", { class: ["c", c.cls, c.mode, c.hh === hh && "sel"].filter(Boolean).join(" "),
       style: c.bg && `background: ${c.bg}`, title: c.text, "data-text": c.text })));
   const tip = h("p", { class: "camtip", role: "status", text: "" });
   grid.addEventListener("click", e => {

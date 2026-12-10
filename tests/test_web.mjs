@@ -410,28 +410,37 @@ test("busHeadline: one line from the Now block, lead figure first with its statu
   assert.equal(L.busHeadline(undefined), null);
 });
 
-test("busToday: today so far by hour, against this weekday's usual; hours to come dashed with the usual", () => {
+test("busToday: measured hours today, later hours the usual (faded); no forecast in the grid", () => {
   const t = m => ({ median: m, n: 5, days: 4 });
   const typical = { Fri: Object.fromEntries(["06", "07", "08", "09"].map(hh => [hh, { ride: t(10), gap: t(6) }])) };
+  typical.Fri["10"] = { ride: t(16) };
   const ride = (left, m) => ({ left, ride: m, service: "170", est: false });
-  const g = { typical, today: [ride("06:05", 4), ride("06:20", 5), ride("06:40", 6),
+  const g = { typical, forecast: {}, today: [ride("06:05", 4), ride("06:20", 5), ride("06:40", 6),
     ride("07:00", 9), ride("07:10", 10), ride("07:50", 11), ride("08:05", 30)],
     today_gaps: { "06": { median: 3, n: 8 }, "07": { median: 6, n: 7 } } };
   const opts = { day: "Fri", hour: 8, rules: { min_trips: 3 } };
   const cells = L.busToday(g, "ride", opts);
   assert.equal(cells.length, L.HOURS.length);
   const at = hh => cells.find(c => c.hh === hh);
-  assert.deepEqual(at("06"), { hh: "06", v: 5, cls: "quick", text: "06:00–07:00: 5 min to cross (usually 10) · Quicker" });
+  // measured hours: solid, against this weekday's base (median of 10, 10, 10, 10, 16 = 10)
+  assert.deepEqual(at("06"), { hh: "06", v: 5, cls: "quick", mode: "seen",
+    text: "06:00–07:00: 5 min to cross (usually 10) · Quicker" });
   assert.equal(at("07").cls, "usual");
-  assert.deepEqual(at("08"), { hh: "08", v: null, cls: "", text: "08:00–09:00 so far: too few buses seen" });
-  assert.deepEqual(at("09"), { hh: "09", v: null, cls: "nil", text: "09:00–10:00: not yet · usually 10 min to cross" });
-  assert.deepEqual(at("05"), { hh: "05", v: null, cls: "", text: "05:00–06:00: too few buses seen" });
-  assert.equal(at("10").text, "10:00–11:00: not yet");
+  assert.deepEqual(at("05"), { hh: "05", v: null, cls: "", mode: "none", text: "05:00–06:00: too few buses seen" });
+  // current hour without a forecast: measured so far (too few here)
+  assert.deepEqual(at("08"), { hh: "08", v: null, cls: "", mode: "none", text: "08:00–09:00 so far: too few buses seen" });
+  // later hours: the usual, faded; no usual -> dashed
+  assert.deepEqual(at("09"), { hh: "09", v: 10, cls: "usual", mode: "ahead", text: "09:00–10:00: usually 10 min to cross" });
+  assert.deepEqual(at("10"), { hh: "10", v: 16, cls: "slow", mode: "ahead", text: "10:00–11:00: usually 16 min to cross · Slower" });
+  assert.deepEqual(at("11"), { hh: "11", v: null, cls: "nil", mode: "ahead", text: "11:00–12:00: not yet" });
+  // the current hour is always measured so far: a forecast stays out of the grid (it is in the headline only)
+  const fc = { ...g, forecast: { "08": 15.4 } };
+  assert.equal(L.busToday(fc, "ride", opts).find(c => c.hh === "08").mode, "none");
   const gaps = L.busToday(g, "gap", opts);
-  assert.deepEqual(gaps.find(c => c.hh === "06"),
-    { hh: "06", v: 3, cls: "quick", text: "06:00–07:00: a bus every 3 min (usually 6) · More often" });
-  assert.equal(gaps.find(c => c.hh === "07").cls, "usual");
+  assert.deepEqual(gaps.find(c => c.hh === "06"), { hh: "06", v: 3, cls: "quick", mode: "seen",
+    text: "06:00–07:00: a bus every 3 min (usually 6) · More often" });
+  assert.equal(gaps.find(c => c.hh === "09").text, "09:00–10:00: usually a bus every 6 min");
   // after midnight the service day goes on: at 00:30 every hour up to 23 is past
-  assert.equal(L.busToday(g, "ride", { ...opts, hour: 0 }).find(c => c.hh === "23").cls, "");
+  assert.equal(L.busToday(g, "ride", { ...opts, hour: 0 }).find(c => c.hh === "23").mode, "none");
   assert.equal(L.busToday(null, "ride", opts), null);
 });

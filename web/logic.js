@@ -391,29 +391,36 @@ export function cameraToday(today, side) {
   });
 }
 
-// Today so far for Bus status, drawn like the camera's today row: one block per service hour (05 -> 01), coloured by
-// today's figure for that hour against this weekday's usual (statusOf / dayBase, as every bus colour on the page).
-// kind "gap" = today's bus interval (g.today_gaps, from Python), "ride" = median of today's crossings that left in
-// that hour (at least rules.min_trips of them). Hours still to come are dashed ("nil"); their text gives the usual.
-// [{ hh, v, cls, text }] (cls = quick / usual / slow, "" = too few buses, "nil" = to come); null without a group.
+// Today so far for Bus status, drawn like the camera's today row: one block per service hour (05 -> 01), coloured
+// against this weekday's usual (statusOf / dayBase, as every bus colour on the page). Two looks only, today / usual:
+//   mode "seen"  today's figure for that hour (the current one so far): kind "gap" = today's bus interval
+//                (g.today_gaps, from Python), "ride" = median of today's crossings that left in that hour
+//                (at least rules.min_trips). The forecast stays out of the grid: it is in the headline only.
+//   mode "ahead" hours to come: the usual for this weekday and hour (drawn faded); cls "nil" without one
+//   mode "none"  a past hour (or the current one) with too few buses seen
+// [{ hh, v, cls, mode, text }]; null without a group.
 export function busToday(g, kind, { day, hour, rules }) {
   if (!g) return null;
   const nowX = hour < 3 ? hour + 24 : hour, base = dayBase(g, day, kind), min = (rules && rules.min_trips) || 3;
   const fig = m => (kind === "gap" ? `a bus every ${Math.round(m)} min` : `${Math.round(m)} min to cross`);
   const med = v => { const s = [...v].sort((a, b) => a - b), i = Math.floor(s.length / 2);
     return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+  const cell = (hh, v, mode, text) => {
+    const st = statusOf(v, base, kind);
+    return { hh, v: Math.round(v), cls: st ? st.key : "", mode, text: text + (st && !(mode === "ahead" && st.key === "usual") ? ` · ${st.word}` : "") };
+  };
   return HOURS.map((hh, k) => {
     const u = g.typical && g.typical[day] && g.typical[day][hh] && g.typical[day][hh][kind];
     const usual = u && u.median !== null && u.median !== undefined ? u.median : null;
-    if (5 + k > nowX) return { hh, v: null, cls: "nil", text: `${hourLabel(hh)}: not yet` + (usual === null ? "" : ` · usually ${fig(usual)}`) };
-    const head = hourLabel(hh) + (5 + k === nowX ? " so far" : "");
+    const was = usual === null ? "" : ` (usually ${Math.round(usual)})`, x = 5 + k;
+    if (x > nowX) return usual === null ? { hh, v: null, cls: "nil", mode: "ahead", text: `${hourLabel(hh)}: not yet` }
+      : cell(hh, usual, "ahead", `${hourLabel(hh)}: usually ${fig(usual)}`);
+    const head = hourLabel(hh) + (x === nowX ? " so far" : "");
     let v = null;
-    if (kind === "gap") { const x = g.today_gaps && g.today_gaps[hh]; v = x ? x.median : null; }
+    if (kind === "gap") { const y = g.today_gaps && g.today_gaps[hh]; v = y ? y.median : null; }
     else { const r = (g.today || []).filter(t => t.left.slice(0, 2) === hh && t.ride !== null).map(t => t.ride);
       v = r.length >= min ? med(r) : null; }
-    if (v === null) return { hh, v: null, cls: "", text: `${head}: too few buses seen` };
-    const st = statusOf(v, base, kind);
-    return { hh, v: Math.round(v), cls: st ? st.key : "",
-      text: `${head}: ${fig(v)}` + (usual === null ? "" : ` (usually ${Math.round(usual)})`) + (st ? ` · ${st.word}` : "") };
+    if (v === null) return { hh, v: null, cls: "", mode: "none", text: `${head}: too few buses seen` };
+    return cell(hh, v, "seen", `${head}: ${fig(v)}${was}`);
   });
 }
