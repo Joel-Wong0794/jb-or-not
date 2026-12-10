@@ -238,3 +238,5 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 #bustoday + .bushead { margin-top: 12px; }
 /* today solid, hours to come faded (the usual) */
 .heat .c.ahead, .heatkey i.ahead { opacity: .5; }
+/* row labels on two short lines ("Bus / Interval", "Crossing / Duration") so the blocks keep their width */
+.heat.week.bustoday .rl { white-space: normal; line-height: 11px; align-self: center; }
