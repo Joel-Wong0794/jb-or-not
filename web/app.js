@@ -348,7 +348,7 @@ async function loadCams() {
 const camSlot = () => Math.floor(L.sgtClock(Date.now()).min / 10);
 let renderedCamSlot = -1;
 // The latest reading sits on the Causeway picture (camera 2701) as a label; hidden when over 45 min old.
-// The usual week lives in a fold under the cameras, closed by default; open/closed is remembered on the device.
+// The usual week lives in a fold under the cameras, closed on every page load (not remembered), like every fold on the page.
 function renderCamRating() {
   const cam = data.camera, side = L.CAM_SIDE[state.dir] || L.CAM_SIDE["sg-jb"];
   renderedCamSlot = camSlot();
@@ -372,11 +372,6 @@ function renderCamRating() {
   camToday(L.cameraToday(cam && cam.today, side.key), side);
   const fold = $("#camfold"), week = camWeek(cam && cam.week, side);
   fold.hidden = !week.length;
-  if (!fold.dataset.ready) {  // first render: restore the fold, then remember each open / close
-    fold.dataset.ready = "1";
-    fold.open = store.get("camweek") === "1";
-    fold.addEventListener("toggle", () => store.set("camweek", fold.open ? "1" : ""));
-  }
   $("#camrate").replaceChildren(...week,
     ...(week.length ? [h("p", { class: "note", text: "General traffic, rated by this site's own model from LTA's live camera. Buses can differ: see 'Bus Status' section." })] : []));
 }
