@@ -132,8 +132,8 @@ function renderBar() {
 }
 
 
-// Bus status: the warning line, today so far (busToday) and the headline. The headline reads the Now block of
-// logic.stripBlocks (live, forecast or usual, tested); it is redrawn each new hour even without new data.
+// Bus status: the warning line, today so far (busToday) and the headline. The headline reads the latest block of
+// today so far (logic.todayBlock), else the usual for this hour; it is redrawn each new hour even without new data.
 let renderedHour = null, renderedStale = null;
 const isStale = () => !!(data && L.staleText(L.ageMinutes(data.generated_at)));
 function renderStrip(g) {
@@ -143,10 +143,11 @@ function renderStrip(g) {
   const warn = L.warningText(data.calendar, state.dir);
   $("#warn").hidden = !warn;
   $("#warn").textContent = warn;
-  const blocks = L.stripBlocks(g, { hour: now.hour, day: now.day, rules: data.rules, stale: renderedStale });
   busToday(g, now);
-  // headline under today so far, from the Now block, drawn like the camera's usual line
-  const hl = L.busHeadline(blocks[0]), line = $("#bushead");
+  // headline under today so far, from its latest block (else the usual), drawn like the camera's usual line
+  const opts = { hour: now.hour, day: now.day, rules: data.rules };
+  const b = L.todayBlock(g, opts) || L.stripBlocks(g, { ...opts, stale: true })[0];
+  const hl = L.busHeadline(b), line = $("#bushead");
   line.hidden = !hl;
   if (hl) {
     const c = hl.status ? `var(--${hl.status.key})` : "var(--line)";

@@ -167,8 +167,27 @@ export function busHeadline(b) {
   const usual = b.kind === "usual";
   const main = gapLeads ? `a bus every ${n(b.gap)} min` : `${n(b.ride)} min to cross the Causeway`;
   const ride = gapLeads && b.ride !== null && b.ride !== undefined ? `, ${n(b.ride)} min to cross the Causeway` : "";
-  return { prefix: usual ? "Usually" : "Now", main, status: gapLeads ? b.gapStatus : b.status,
+  const prefix = b.kind === "today" ? `${b.label}:` : usual ? "Usually" : "Now";
+  return { prefix, main, status: gapLeads ? b.gapStatus : b.status,
     rest: (usual ? " at this hour" : "") + ride };
+}
+
+// The headline's figures, read from the today-so-far blocks so the two always agree: the current hour (so far) if
+// its lead row (interval where shown, else crossing) has a figure, else the hour before; null if neither (the page
+// then shows the usual). The forecast is not used here.
+export function todayBlock(g, opts) {
+  if (!g) return null;
+  const ride = busToday(g, "ride", opts), gap = g.gap_shown ? busToday(g, "gap", opts) : null, lead = gap || ride;
+  const i = (opts.hour < 3 ? opts.hour + 24 : opts.hour) - 5;
+  const st = (kind, c) => (c && c.mode === "seen" && c.cls ? { key: c.cls, word: WORDS[kind][KEYS.indexOf(c.cls)] } : null);
+  const val = c => (c && c.mode === "seen" ? c.v : null);
+  for (const k of [i, i - 1]) {
+    if (k < 0 || k >= HOURS.length || lead[k].mode !== "seen") continue;
+    return { kind: "today", label: hourLabel(HOURS[k]) + (k === i ? " so far" : ""), lead: gap ? "gap" : "ride",
+      gap: gap ? val(gap[k]) : null, gapStatus: gap ? st("gap", gap[k]) : null,
+      ride: val(ride[k]), status: st("ride", ride[k]) };
+  }
+  return null;
 }
 
 // "2026-12-06" -> "Sun" (the weekday whose usual a heatmap row is compared with)

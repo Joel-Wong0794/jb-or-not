@@ -32,7 +32,7 @@ The page answers three questions, in order:
 | Question | Section | What you see |
 |---|---|---|
 | **What's the road like right now?** | Traffic condition | The live Causeway camera, with the traffic in your direction rated **Clear / Moderate / Busy / Jammed**, and how busy it usually is at this hour on this weekday |
-| **How are the buses running today?** | Today so far | One block per hour for the bus interval and the crossing, coloured against a usual hour of that weekday: today's hours so far, then the usual for the hours to come (faded), with a one-line summary of the last hour |
+| **How are the buses running today?** | Today so far | One block per hour for the bus interval and the crossing, coloured against a usual hour of that weekday: today's hours so far, then the usual for the hours to come (faded), with a one-line summary of the latest hour |
 | **When is the best time to go?** | Plan your day | A typical week at a glance (weekday × hour), then any day hour by hour |
 
 Pick a direction (**Going to JB** or **Returning to Singapore**) and a bus (**160 / 170 / 170X** or **950**) at the top. Everything below follows that choice.
