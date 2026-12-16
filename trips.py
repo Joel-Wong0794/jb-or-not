@@ -21,7 +21,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from config import (BACK_M, BLIND_FLAG_MIN, CAUSEWAY_LAT, DIRECTIONS, EXTRAPOLATE, GAP_SEC, GROUPS, LINK_SLACK_M,
+from config import (BACK_M, BLIND_FLAG_MIN, CAUSEWAY_LAT, CLEAN_BACK_M, CLEAN_BLIND_MIN, CLEAN_OFF_M, CLEAN_SPEED_MS, DIRECTIONS, EXTRAPOLATE, GAP_SEC, GROUPS, LINK_SLACK_M,
                     MAP_BAND_DEG, MAX_LINK_M, MIN_MAP_TRIPS, POLL_SEC, MAX_LOST_MIN, MAX_SPEED_MS, MAX_TRIP_MIN, MIN_TRIP_MIN, MIN_TRIPS_PER_SLOT, SERVICE_DAY_START_HOUR,
                     OFF_ROUTE_M, ROUTE_BOX, ROUTE_LINES_FILE, SERVICES, SLOT_MIN, STOP_COORDS)
 
@@ -66,26 +66,31 @@ def load_route_lines(path=os.path.join(os.path.dirname(os.path.abspath(__file__)
 ROUTES = load_route_lines()
 
 
-def off_route(service, lat, lon, routes=None):
-    """True where a fix is inside ROUTE_BOX and further than OFF_ROUTE_M from `service`'s route line."""
+def route_dist(service, lat, lon, routes=None):
+    """Metres from each fix inside ROUTE_BOX to `service`'s route line; 0 outside the box or with no line."""
     # Distance from each fix to the nearest segment of the line, in local metres (flat-earth is fine over a few km).
     routes = ROUTES if routes is None else routes
     lat, lon = np.asarray(lat, dtype=float), np.asarray(lon, dtype=float)
     inside = (lat >= ROUTE_BOX[0]) & (lat <= ROUTE_BOX[1]) & (lon >= ROUTE_BOX[2]) & (lon <= ROUTE_BOX[3])
     if service not in routes or not inside.any():
-        return np.zeros(len(lat), dtype=bool)
+        return np.zeros(len(lat))
     ky, kx = 111_195.0, 111_195.0 * math.cos(math.radians(1.456))  # metres per degree here
     segs = np.vstack([np.c_[p[:-1], p[1:]] for p in routes[service] if len(p) > 1])  # lat1, lon1, lat2, lon2
     ay, ax, by, bx = segs[:, 0] * ky, segs[:, 1] * kx, segs[:, 2] * ky, segs[:, 3] * kx
     dy, dx = by - ay, bx - ax
-    near = np.full(len(lat), np.inf)
+    near = np.zeros(len(lat))
     idx = np.flatnonzero(inside)
     for c in range(0, len(idx), 2000):  # 2000 fixes x all segments at a time (vectorised, bounded memory)
         i = idx[c:c + 2000]
         py, px = lat[i, None] * ky, lon[i, None] * kx
         t = np.clip(((px - ax) * dx + (py - ay) * dy) / np.maximum(dx * dx + dy * dy, 1e-9), 0, 1)
         near[i] = np.hypot(px - ax - t * dx, py - ay - t * dy).min(axis=1)
-    return inside & (near > OFF_ROUTE_M)
+    return near
+
+
+def off_route(service, lat, lon, routes=None):
+    """True where a fix is inside ROUTE_BOX and further than OFF_ROUTE_M from `service`'s route line."""
+    return route_dist(service, lat, lon, routes) > OFF_ROUTE_M
 
 
 def gps_points(polls, services=SERVICES, direction="jb-sg", routes=None):
@@ -383,6 +388,31 @@ def add_lost(tracks, trips, gaps, direction="jb-sg"):
         return trips
     extra = check_trips(timed(pd.DataFrame(est)).assign(estimated=True), gaps, direction)
     return pd.concat([trips, extra], ignore_index=True).sort_values(["service", "left_a"]).reset_index(drop=True)
+
+
+def add_quality(tracks, trips, direction="jb-sg", routes=None):
+    """Add `clean` to trips: True when the GPS track of the ride has no signal gap, jump, backward step or stray fix.
+
+    Stricter than `ok` (which only drops trips that can't be right): it is how much of the data can be fully trusted.
+    """
+    if trips.empty:
+        return trips.assign(clean=pd.Series(dtype=bool))
+    ahead = 1 if DIRECTIONS[direction]["alight_lat"][0] > 0 else -1  # +1 heading north (SG -> JB), -1 south
+    by_track = {k: g for k, g in tracks.sort_values("t").groupby("track")}
+    clean = []
+    for r in trips.itertuples():
+        g = by_track[r.track]
+        g = g[(g.t >= r.left_a) & (g.t <= r.reached_b)]
+        lat, lon = g.lat.to_numpy(float), g.lon.to_numpy(float)
+        secs = np.maximum(np.diff(g.t.to_numpy()) / np.timedelta64(1, "s"), 1)
+        speed = metres(lat[:-1], lon[:-1], lat[1:], lon[1:]) / secs
+        on = on_causeway(lat)
+        back = np.where(on[:-1], -ahead * np.diff(lat) * 111_195, 0)
+        stray = route_dist(r.service, lat[on], lon[on], routes)
+        clean.append(bool(r.blind_min <= CLEAN_BLIND_MIN and not getattr(r, "estimated", False)
+                          and speed.max(initial=0) <= CLEAN_SPEED_MS and back.max(initial=0) <= CLEAN_BACK_M
+                          and stray.max(initial=0) <= CLEAN_OFF_M))
+    return trips.assign(clean=clean)
 
 
 def measure_trips(poll_runs, polls, services=SERVICES, direction="jb-sg"):

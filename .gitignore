@@ -6,6 +6,8 @@ logs/
 dashboard.html
 data.json
 web/data.json
+report.json
+web/report.json
 .venv/
 __pycache__/
 .pytest_cache/

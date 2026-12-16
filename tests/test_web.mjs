@@ -468,3 +468,13 @@ test("busToday: measured hours today, later hours the usual (faded); no forecast
   assert.equal(L.busToday(g, "ride", { ...opts, hour: 0 }).find(c => c.hh === "23").mode, "none");
   assert.equal(L.busToday(null, "ride", opts), null);
 });
+
+test("weekly tips: beside data.json, shown while under 9 days old", () => {
+  assert.equal(L.reportUrl("data.json"), "report.json");
+  assert.equal(L.reportUrl(L.BUCKET_DATA), L.BUCKET_DATA.replace("data.json", "report.json"));
+  const report = { schema_version: 1, made: "2026-12-14T03:00:00+08:00" };
+  assert.ok(L.reportFresh(report, new Date("2026-12-21T04:00:00+08:00")));   // next Monday, before the new one
+  assert.ok(!L.reportFresh(report, new Date("2026-12-23T04:00:00+08:00")));  // a missed week
+  assert.ok(!L.reportFresh({ ...report, schema_version: 2 }, new Date("2026-12-15T00:00:00+08:00")));
+  assert.ok(!L.reportFresh(null));
+});

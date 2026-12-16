@@ -240,3 +240,12 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 .heat .c.ahead, .heatkey i.ahead { opacity: .5; }
 /* row labels on two short lines ("Bus / Interval", "Crossing / Duration") so the blocks keep their width */
 .heat.week.bustoday .rl { white-space: normal; line-height: 11px; align-self: center; }
+
+/* This week's tips (weekly report): a row per day type, good hours beside bad ones */
+.tips .tr { display: grid; grid-template-columns: 4.6rem 1fr 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tips .tr > span, .tips .late-day { display: flex; flex-direction: column; min-width: 0; }
+.tips .d { font-weight: 600; }
+.tips b.go { color: var(--quick); } .tips b.avoid { color: var(--slow); }
+.tips small { display: block; color: var(--ink2); }
+.tips .late { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--moderate); border-radius: 10px;
+  padding: 10px 12px; margin: 12px 0; }
