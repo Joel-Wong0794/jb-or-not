@@ -443,3 +443,10 @@ export function busToday(g, kind, { day, hour, rules }) {
     return cell(hh, v, "seen", `${head}: ${fig(v)}${was}`);
   });
 }
+
+// ---------- weekly tips (weekly.py writes report.json next to data.json every Monday) ----------
+
+export const reportUrl = data => data.replace(/data\.json$/, "report.json");
+// shown only while current: a report older than 9 days means a Monday run was missed
+export const reportFresh = (report, now = new Date()) =>
+  !!report && report.schema_version === 1 && ageMinutes(report.made, now) <= 9 * 24 * 60;

@@ -112,6 +112,7 @@ function render() {
   renderPlanControls(page);
   renderHours(page, g);
   renderMore(page, g);
+  renderTips();
 }
 
 function pressed(container, attr, value) {
@@ -326,6 +327,66 @@ function renderMore(page, g) {
   if (key === moreKey) return;
   moreKey = key;
   box.replaceChildren(...heatmapParts(page, g));
+}
+
+// ---------- weekly tips ----------
+
+// report.json is rewritten on Mondays (weekly.py), from the past weeks: its own figures, not the live ones above.
+let report = null, tipsKey = "";  // redrawn only when the direction or the report changes, so its fold stays open
+async function loadReport() {
+  try {
+    const r = await fetch(L.reportUrl(DATA_URL), { cache: "no-cache" });
+    if (r.ok) report = await r.json();
+  } catch (e) { return; }  // offline or not written yet: keep what is shown
+  renderTips();
+}
+
+function renderTips() {
+  const box = $("#tips");
+  box.hidden = !data || !L.reportFresh(report);
+  if (box.hidden) { box.replaceChildren(); tipsKey = ""; return; }
+  const key = `${state.dir}|${report.made}`;
+  if (key === tipsKey) return;
+  tipsKey = key;
+  const back = state.dir === "jb-sg", note = text => h("p", { class: "note", text });
+  box.replaceChildren(h("h3", { id: "tips-h", text: "This week's tips" }),
+    note(`${back ? "Back to Singapore" : "Into JB"} · bus ${report.group} · from ${report.weeks} weeks, ${L.dayLabel(report.from)} to ${L.dayLabel(report.to)}`),
+    note(back ? "The times shown (24-hour clock) are the hours your bus leaves JB. “Quickest ride” and “Slowest ride” are about how long the bus takes to cross the Causeway, not how often buses come. Road = traffic towards Woodlands on the camera."
+      : "The times shown (24-hour clock) are the hours you leave Singapore. Road = traffic towards JB on the camera."),
+    ...(back ? tipsBack() : tipsInto()));
+}
+
+// one row per day type: two columns of hours (good, bad)
+function tipRow(day, ...cells) { return h("div", { class: "tr" }, h("span", { class: "d", text: day }), ...cells); }
+function tipCell(label, cls, hours, minutes, road) {
+  const mins = minutes && `Bus ride ${minutes[0] === minutes[1] ? minutes[0] : minutes.join("–")} min`;
+  return h("span", {}, h("b", { class: cls, text: label }), ...hours.map(x => h("span", { text: x })),
+    ...[mins, road && `Road: ${road}`].filter(Boolean).map(text => h("small", { text })));
+}
+
+function tipsBack() {
+  const rows = report.back.map(r => tipRow(r.day, ...(r.go
+    ? [tipCell("Quickest ride", "go", r.go, r.go_min, r.go_road), tipCell("Slowest ride", "avoid", r.avoid, r.avoid_min, r.avoid_road)]
+    : [h("span", { text: "About the same all day" })])));
+  const minSpan = v => (v[0] === v[1] ? v[0] : v.join("–"));
+  const late = report.late.length && h("div", { class: "late" }, h("b", { text: "Recently slower than above" }),
+    h("small", { text: `Hours where the last 2 weeks took at least 8 min longer than the ${report.weeks}-week figure. Check these before trusting “Quickest ride”.` }),
+    ...report.late.map(l => h("span", { class: "late-day" }, h("b", { text: l.day }), h("span", { text: l.hours.join(", ") }),
+      h("small", { text: `Bus ride lately ${minSpan(l.now)} min, ${report.weeks} weeks ${minSpan(l.usual)} min` }))));
+  const t = report.trust, levels = Object.entries(t.cam).map(([k, v]) => `${k} ${v} min`).join(", ");
+  const trustFold = h("details", {}, h("summary", { text: "How reliable is this?" }),
+    h("p", { class: "note", text: `${t.clean}% of trips pass every GPS check; ${t.gap}% had a signal gap over 2 min.` }),
+    levels && h("p", { class: "note", text: `Typical bus ride for each camera reading: ${levels}.` }),
+    report.cam_from && h("p", { class: "note", text: `Camera ratings only start on ${L.dayLabel(report.cam_from)}.` }));
+  return [...rows, late, trustFold].filter(Boolean);
+}
+
+function tipsInto() {
+  if (!report.into.length) return [h("p", { class: "note", text: "No camera ratings yet." })];
+  return [h("p", { class: "note", text: "No reliable best time: the bus itself takes about 3 min at any hour, so these go by road traffic only." }),
+    ...report.into.map(r => tipRow(r.day, tipCell("Lightest", "go", r.light, null, r.light_road),
+      tipCell("Heaviest", "avoid", r.heavy, null, r.heavy_road))),
+    h("p", { class: "note", text: `Camera ratings only start on ${L.dayLabel(report.cam_from)}. The camera cannot see the queue before Singapore immigration.` })];
 }
 
 // ---------- cameras ----------
@@ -557,5 +618,7 @@ aboutButton();
 { const bar = $("#bar"); new ResizeObserver(() => document.documentElement.style.setProperty("--barh", `${bar.offsetHeight}px`)).observe(bar); }
 lightbox();
 load();
+loadReport();
+setInterval(loadReport, 3600000);  // it changes on Mondays only
 setInterval(load, 60000);  // a new data.json is uploaded every 15 min; checking every minute keeps "now" fresh
 document.addEventListener("visibilitychange", load);

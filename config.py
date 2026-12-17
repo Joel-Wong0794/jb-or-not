@@ -98,4 +98,13 @@ MAX_TRIP_MIN = 240
 SERVICE_DAY_START_HOUR = 3  # a "service day" runs 03:00 -> 02:59, so a 00:40 bus counts with the evening before it
 DASH_DAYS = 14             # the "last 14 days" heatmap
 PLAN_DAYS = 28             # "Plan your day" window: 4 of each weekday, every day kept (holidays too)
+# ---------- Weekly tips card (weekly.py) ----------
+REPORT_WEEKS = 8           # complete Mon 03:00 -> Mon 03:00 weeks the card is built from
+REPORT_MIN_WEEKS = 4       # with fewer than this, no report
+# A trip is "clean" (trips.add_quality) with no more than this of each:
+CLEAN_BLIND_MIN = 2        # minutes without a fix
+CLEAN_SPEED_MS = 20        # apparent speed between two fixes (faster = a jump to another bus)
+CLEAN_BACK_M = 50          # backward step on the Causeway
+CLEAN_OFF_M = 100          # distance from the route line on the Causeway
+
 MIN_TRIPS_PER_SLOT = 3     # an hour with fewer rides (or gaps) than this is hidden: too little data to trust
