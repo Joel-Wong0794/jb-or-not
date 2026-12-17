@@ -58,20 +58,27 @@ def test_quickest_and_slowest_hours():
     t = pd.DataFrame(rows("2026-12-05", 7, 4) + rows("2026-12-05", 8, 5) + rows("2026-12-05", 13, 6)
                      + rows("2026-12-05", 9, 14) + rows("2026-12-05", 10, 15) + rows("2026-12-05", 17, 20)
                      + rows("2026-12-05", 18, 1, n=4) + rows("2026-12-05", 2, 60))
-    sat = next(r for r in W.back_rows(t) if r["day"] == "Sat")
+    sat = next(r for r in W.back_rows(t, since="2026-11-30") if r["day"] == "Sat")
     assert sat["go"] == ["07:00–09:00", "13:00–14:00"] and sat["go_min"] == [4, 6]
     assert sat["avoid"] == ["09:00–11:00", "17:00–18:00"] and sat["avoid_min"] == [14, 20]
+    assert sat["best"] == {"hour": 7, "min": 4, "lately": None}
+    assert sat["worst"] == {"hour": 17, "min": 20, "lately": None}
+    assert sat["go_late"] == [] and sat["avoid_late"] == []
 
 
 def test_nothing_listed_when_all_day_is_about_the_same():
     t = pd.DataFrame(rows("2026-12-05", 7, 4) + rows("2026-12-05", 9, 6))
-    assert next(r for r in W.back_rows(t) if r["day"] == "Sat")["go"] is None
+    sat = next(r for r in W.back_rows(t, since="2026-11-30") if r["day"] == "Sat")
+    assert sat["go"] is None and sat["best"] is None and sat["worst"] is None
 
 
-def test_lately_slower_hours():
-    t = pd.DataFrame(rows("2026-11-07", 7, 4, n=20) + rows("2026-12-05", 7, 19, n=5) + rows("2026-12-05", 9, 9, n=5))
-    assert W.lately_slower(t, since="2026-11-30") == [{"day": "Sat", "hours": ["07:00–08:00"], "now": [19, 19],
-                                                       "usual": [4, 4]}]
+def test_listed_hours_that_are_slower_lately_say_so():
+    t = pd.DataFrame(rows("2026-11-07", 7, 4, n=20) + rows("2026-12-05", 7, 19, n=5)  # quick over 8 weeks, not lately
+                     + rows("2026-11-07", 8, 5, n=20) + rows("2026-11-07", 9, 20, n=20) + rows("2026-11-07", 10, 21, n=20)
+                     + rows("2026-11-07", 11, 22, n=20))
+    sat = next(r for r in W.back_rows(t, since="2026-11-30") if r["day"] == "Sat")
+    assert sat["go_late"] == [{"hour": 7, "min": 19}] and sat["avoid_late"] == []
+    assert sat["best"] == {"hour": 7, "min": 4, "lately": 19}
 
 
 def week_db(path, first="2026-10-09 00:30:00"):

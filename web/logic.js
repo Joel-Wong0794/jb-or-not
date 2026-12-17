@@ -446,6 +446,11 @@ export function busToday(g, kind, { day, hour, rules }) {
 
 // ---------- weekly tips (weekly.py writes report.json next to data.json every Monday) ----------
 
+// the report's day groups, from a weekday name ("Mon")
+export const dayGroup = day => (day === "Fri" || day === "Sat" || day === "Sun" ? day : "Mon–Thu");
+// ["11:00–13:00", "22:00–23:00"] -> "11–13, 22–23"
+export const shortHours = ranges => ranges.map(r => `${r.slice(0, 2)}–${r.slice(6, 8)}`).join(", ");
+
 export const reportUrl = data => data.replace(/data\.json$/, "report.json");
 // shown only while current: a report older than 9 days means a Monday run was missed
 export const reportFresh = (report, now = new Date()) =>

@@ -103,30 +103,25 @@ def by_hour(trips, day):
     return s[s["size"] >= MIN_HOUR_TRIPS]
 
 
-def back_rows(trips):
-    """Per day type, the quickest and slowest hours to leave JB; go/avoid None when there is nothing to tell."""
+def back_rows(trips, since):
+    """Per day type, the quickest and slowest hours to leave JB; go/avoid None when there is nothing to tell.
+    A listed hour whose rides from `since` took LATE_MIN longer (median) than over the whole window says so."""
     rows = []
     for day in DAYS:
-        s = by_hour(trips, day).sort_values("median")
+        s = by_hour(trips, day).sort_values("median", kind="stable")
         if s.empty or s["median"].iloc[-1] - s["median"].iloc[0] < FLAT_MIN:
-            rows.append({"day": day, "go": None, "avoid": None})
+            rows.append({"day": day, "go": None, "avoid": None, "best": None, "worst": None})
             continue
-        go, avoid = s.head(PICKS), s.tail(PICKS)
-        rows.append({"day": day, "go": ranges(go.index), "go_min": span(go["median"]),
-                     "avoid": ranges(avoid.index), "avoid_min": span(avoid["median"])})
+        now = by_hour(trips[trips.service_day >= since], day)["median"]
+        late = {h: round(now[h]) for h in now.index if h in s.index and now[h] - s["median"][h] >= LATE_MIN}
+        row = {"day": day}
+        for key, part, one, i in (("go", s.head(PICKS), "best", 0), ("avoid", s.tail(PICKS), "worst", -1)):
+            hour = int(s.index[i])
+            row[key], row[f"{key}_min"] = ranges(part.index), span(part["median"])
+            row[f"{key}_late"] = [{"hour": int(h), "min": late[h]} for h in sorted(part.index) if h in late]
+            row[one] = {"hour": hour, "min": round(s["median"].iloc[i]), "lately": late.get(hour)}
+        rows.append(row)
     return rows
-
-
-def lately_slower(trips, since):
-    """Hours where the rides from `since` took LATE_MIN longer (median) than over the whole window."""
-    out = []
-    for day in DAYS:
-        usual, now = by_hour(trips, day), by_hour(trips[trips.service_day >= since], day)
-        hours = [h for h in now.index if h in usual.index and now["median"][h] - usual["median"][h] >= LATE_MIN]
-        if hours:
-            out.append({"day": day, "hours": ranges(hours), "now": span(now["median"][hours]),
-                        "usual": span(usual["median"][hours])})
-    return out
 
 
 def camera_hours(con, first, last):
@@ -193,16 +188,17 @@ def build(db_path, now):
         cam = camera_hours(con, weeks[0], last)
     finally:
         con.close()
-    back = back_rows(trips)
+    since = str((pd.Timestamp(weeks[-1]) - pd.Timedelta(weeks=LATE_WEEKS - 1)).date())
+    back = back_rows(trips, since)
     for row in back:
-        for key in ("go", "avoid"):
+        for key, one in (("go", "best"), ("avoid", "worst")):
             if row[key]:
                 row[f"{key}_road"] = road(cam, row["day"], "to_woodlands", row[key])
-    since = str((pd.Timestamp(weeks[-1]) - pd.Timedelta(weeks=LATE_WEEKS - 1)).date())
+                row[one]["road"] = road(cam, row["day"], "to_woodlands", ranges([row[one]["hour"]]))
     return {"schema_version": SCHEMA_VERSION, "made": f"{now:%Y-%m-%dT%H:%M:%S}+08:00", "group": GROUP,
             "weeks": with_data, "from": weeks[0], "to": last,
             "cam_from": None if cam.empty else cam.service_day.min(),
-            "back": back, "into": camera_rows(cam), "late": lately_slower(trips, since), "trust": trust(trips, cam)}
+            "back": back, "into": camera_rows(cam), "trust": trust(trips, cam)}
 
 
 def main():

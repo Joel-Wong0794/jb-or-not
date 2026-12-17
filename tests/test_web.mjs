@@ -469,6 +469,11 @@ test("busToday: measured hours today, later hours the usual (faded); no forecast
   assert.equal(L.busToday(null, "ride", opts), null);
 });
 
+test("weekly tips: today's day group and short hour ranges", () => {
+  assert.deepEqual(["Mon", "Thu", "Fri", "Sat", "Sun"].map(L.dayGroup), ["Mon–Thu", "Mon–Thu", "Fri", "Sat", "Sun"]);
+  assert.equal(L.shortHours(["11:00–13:00", "22:00–23:00"]), "11–13, 22–23");
+});
+
 test("weekly tips: beside data.json, shown while under 9 days old", () => {
   assert.equal(L.reportUrl("data.json"), "report.json");
   assert.equal(L.reportUrl(L.BUCKET_DATA), L.BUCKET_DATA.replace("data.json", "report.json"));

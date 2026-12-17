@@ -342,51 +342,65 @@ async function loadReport() {
 }
 
 function renderTips() {
-  const box = $("#tips");
-  box.hidden = !data || !L.reportFresh(report);
-  if (box.hidden) { box.replaceChildren(); tipsKey = ""; return; }
-  const key = `${state.dir}|${report.made}`;
+  const btn = $("#tipsbtn"), dlg = $("#tipsdlg"), box = $("#tips");
+  btn.hidden = !data || !L.reportFresh(report);
+  if (btn.hidden) { if (dlg.open) dlg.close(); box.replaceChildren(); tipsKey = ""; return; }
+  const today = L.dayGroup(nowParts().day), key = `${state.dir}|${report.made}|${today}`;
   if (key === tipsKey) return;
   tipsKey = key;
-  const back = state.dir === "jb-sg", note = text => h("p", { class: "note", text });
-  box.replaceChildren(h("h3", { id: "tips-h", text: "This week's tips" }),
-    note(`${back ? "Back to Singapore" : "Into JB"} · bus ${report.group} · from ${report.weeks} weeks, ${L.dayLabel(report.from)} to ${L.dayLabel(report.to)}`),
-    note(back ? "The times shown (24-hour clock) are the hours your bus leaves JB. “Quickest ride” and “Slowest ride” are about how long the bus takes to cross the Causeway, not how often buses come. Road = traffic towards Woodlands on the camera."
-      : "The times shown (24-hour clock) are the hours you leave Singapore. Road = traffic towards JB on the camera."),
-    ...(back ? tipsBack() : tipsInto()));
+  const back = state.dir === "jb-sg", date = iso => L.dayLabel(iso).slice(4);
+  box.replaceChildren(h("p", { class: "note", text: `${back ? "Back to Singapore" : "Into JB"} · bus ${report.group} · ${report.weeks} wks data (${date(report.from)} to ${date(report.to)})` }),
+    ...(back ? tipsBack(today, date) : tipsInto(today, date)));
 }
 
-// one row per day type: two columns of hours (good, bad)
-function tipRow(day, ...cells) { return h("div", { class: "tr" }, h("span", { class: "d", text: day }), ...cells); }
-function tipCell(label, cls, hours, minutes, road) {
-  const mins = minutes && `Bus ride ${minutes[0] === minutes[1] ? minutes[0] : minutes.join("–")} min`;
-  return h("span", {}, h("b", { class: cls, text: label }), ...hours.map(x => h("span", { text: x })),
-    ...[mins, road && `Road: ${road}`].filter(Boolean).map(text => h("small", { text })));
+const noteLines = lines => h("p", { class: "note" }, ...lines.flatMap((t, i) => (i ? [h("br"), t] : [t])));
+const tipsTable = (head, rows) => h("table", {},
+  h("thead", {}, h("tr", {}, ...head.map(([text, cls]) => h("th", { scope: "col", class: cls || "", text })))),
+  h("tbody", {}, ...rows.map(([first, ...cells]) =>
+    h("tr", {}, h("th", { scope: "row" }, ...first), ...cells.map(c => h("td", {}, ...c))))));
+const dayCell = (day, today) => [h("b", { text: day }), day === today && h("small", { class: "today", text: "today" })].filter(Boolean);
+const warn = text => h("small", { class: "late", text: `⚠︎ ${text}` });
+const minSpan = v => (v[0] === v[1] ? v[0] : v.join("–"));
+
+function tipCell(r, key) {
+  if (!r[key]) return [h("small", { text: "About the same all day" })];
+  const road = r[`${key}_road`];
+  return [h("b", { text: L.shortHours(r[key]) }),
+    h("small", { text: `${minSpan(r[`${key}_min`])} min${road ? ` · ${road}` : ""}` }),
+    ...(r[`${key}_late`] || []).map(l => warn(`${String(l.hour).padStart(2, "0")}: lately ${l.min} min`))];
 }
 
-function tipsBack() {
-  const rows = report.back.map(r => tipRow(r.day, ...(r.go
-    ? [tipCell("Quickest ride", "go", r.go, r.go_min, r.go_road), tipCell("Slowest ride", "avoid", r.avoid, r.avoid_min, r.avoid_road)]
-    : [h("span", { text: "About the same all day" })])));
-  const minSpan = v => (v[0] === v[1] ? v[0] : v.join("–"));
-  const late = report.late.length && h("div", { class: "late" }, h("b", { text: "Recently slower than above" }),
-    h("small", { text: `Hours where the last 2 weeks took at least 8 min longer than the ${report.weeks}-week figure. Check these before trusting “Quickest ride”.` }),
-    ...report.late.map(l => h("span", { class: "late-day" }, h("b", { text: l.day }), h("span", { text: l.hours.join(", ") }),
-      h("small", { text: `Bus ride lately ${minSpan(l.now)} min, ${report.weeks} weeks ${minSpan(l.usual)} min` }))));
+// today's single quickest and slowest hour (reports written before these existed have none)
+function todayTable(today) {
+  const r = report.back.find(x => x.day === today);
+  if (!r || !r.best) return [];
+  const row = (name, cls, one) => [[h("b", { class: cls, text: name })],
+    [h("b", { class: "big", text: `${String(one.hour).padStart(2, "0")}:00` }), one.lately && warn(`lately ${one.lately} min`)].filter(Boolean),
+    [h("b", { class: "big", text: `${one.min} min` })], [one.road || "—"]];
+  return [h("h3", { text: `Today (${today})` }),
+    tipsTable([["", ""], ["Leave JB"], ["Crossing"], ["Road"]], [row("Quickest", "go", r.best), row("Slowest", "avoid", r.worst)])];
+}
+
+function tipsBack(today, date) {
   const t = report.trust, levels = Object.entries(t.cam).map(([k, v]) => `${k} ${v} min`).join(", ");
-  const trustFold = h("details", {}, h("summary", { text: "How reliable is this?" }),
-    h("p", { class: "note", text: `${t.clean}% of trips pass every GPS check; ${t.gap}% had a signal gap over 2 min.` }),
-    levels && h("p", { class: "note", text: `Typical bus ride for each camera reading: ${levels}.` }),
-    report.cam_from && h("p", { class: "note", text: `Camera ratings only start on ${L.dayLabel(report.cam_from)}.` }));
-  return [...rows, late, trustFold].filter(Boolean);
+  return [...todayTable(today), h("h3", { text: "The whole week" }),
+    tipsTable([["Day"], ["Quickest", "go"], ["Slowest", "avoid"]],
+      report.back.map(r => [dayCell(r.day, today), tipCell(r, "go"), tipCell(r, "avoid")])),
+    noteLines(["Minutes = bus time across the Causeway.", "Hours = when you leave JB (24-hour).",
+      "⚠︎ = slower in the last 2 weeks, so allow extra time."]),
+    noteLines(["Road = camera rating of traffic towards Woodlands. It counts all vehicles, so it can read Busy while buses cross quickly."]),
+    h("details", {}, h("summary", { text: "How reliable is this?" }),
+      h("p", { class: "note", text: `${t.clean}% of trips pass every GPS check; ${t.gap}% had a signal gap over 2 min.` }),
+      levels && h("p", { class: "note", text: `Typical bus ride for each camera reading: ${levels}.` }),
+      report.cam_from && h("p", { class: "note", text: `Camera ratings start ${date(report.cam_from)}.` }))];
 }
 
-function tipsInto() {
+function tipsInto(today, date) {
   if (!report.into.length) return [h("p", { class: "note", text: "No camera ratings yet." })];
-  return [h("p", { class: "note", text: "No reliable best time: the bus itself takes about 3 min at any hour, so these go by road traffic only." }),
-    ...report.into.map(r => tipRow(r.day, tipCell("Lightest", "go", r.light, null, r.light_road),
-      tipCell("Heaviest", "avoid", r.heavy, null, r.heavy_road))),
-    h("p", { class: "note", text: `Camera ratings only start on ${L.dayLabel(report.cam_from)}. The camera cannot see the queue before Singapore immigration.` })];
+  return [tipsTable([["Day"], ["Lightest road", "go"], ["Heaviest road", "avoid"]],
+    report.into.map(r => [dayCell(r.day, today), [L.shortHours(r.light)], [L.shortHours(r.heavy)]])),
+    noteLines(["Hours = when you leave Singapore (24-hour).", "The bus takes about 3 min at any hour, so these go by the camera's rating of traffic towards JB.",
+      `Camera ratings start ${date(report.cam_from)}.`])];
 }
 
 // ---------- cameras ----------
@@ -600,11 +614,11 @@ window.addEventListener("hashchange", () => {
   render();
 });
 
-// about: the floating (?) opens a short description; Close, Esc or a tap outside shuts it
-function aboutButton() {
-  const d = $("#about");
-  $("#aboutbtn").addEventListener("click", () => d.showModal());
-  $("#aboutclose").addEventListener("click", () => d.close());
+// the floating buttons each open a window: its close button, Esc or a tap outside shuts it
+function popup(button, dialog, close) {
+  const d = $(dialog);
+  $(button).addEventListener("click", () => d.showModal());
+  $(close).addEventListener("click", () => d.close());
   d.addEventListener("click", e => {  // the backdrop counts as the dialog itself: close only outside its box
     const r = d.getBoundingClientRect();
     if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
@@ -613,7 +627,8 @@ function aboutButton() {
 
 themeButton();
 shareButton();
-aboutButton();
+popup("#aboutbtn", "#about", "#aboutclose");
+popup("#tipsbtn", "#tipsdlg", "#tipsclose");
 // the bus picker pins just under the direction bar while Bus status is on screen: track that bar's height
 { const bar = $("#bar"); new ResizeObserver(() => document.documentElement.style.setProperty("--barh", `${bar.offsetHeight}px`)).observe(bar); }
 lightbox();

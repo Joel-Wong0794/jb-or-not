@@ -79,10 +79,16 @@
       <p class="note"><span class="key full"></span> complete <span class="key part"></span> partial
       <span class="key miss"></span> missing · ★ public holiday · share of minutes LTA was polled</p></details>
     </div>
-    <div class="tips" id="tips" role="group" aria-labelledby="tips-h" hidden></div>
   </section>
 
 </main>
+
+<button type="button" class="tipsbtn" id="tipsbtn" aria-haspopup="dialog" hidden>This week's tips</button>
+<dialog class="about tips" id="tipsdlg" aria-labelledby="tips-h">
+  <div class="tipshead"><h2 id="tips-h">This week's tips</h2>
+    <button type="button" id="tipsclose" aria-label="Close">✕</button></div>
+  <div id="tips"></div>
+</dialog>
 
 <button type="button" class="aboutbtn" id="aboutbtn" aria-haspopup="dialog" aria-label="About this page">?</button>
 <dialog class="about" id="about" aria-labelledby="about-h">

@@ -210,8 +210,8 @@ dialog.lb::backdrop { background: transparent; }
 /* about: a round (?) button floating bottom-right, opening a short sheet */
 body { padding-bottom: 88px; }
 .aboutbtn { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 6; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--ink);
-  color: var(--surface); font-size: 22px; font-weight: 700; line-height: 1; }
+  z-index: 6; width: 48px; height: 48px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+  background: color-mix(in srgb, var(--ink) 50%, transparent); color: var(--surface); font-size: 22px; font-weight: 700; line-height: 1; }
 dialog.about { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto;
   border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px 16px; background: var(--surface);
   color: var(--ink); font-size: 15px; }
@@ -241,11 +241,24 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 /* row labels on two short lines ("Bus / Interval", "Crossing / Duration") so the blocks keep their width */
 .heat.week.bustoday .rl { white-space: normal; line-height: 11px; align-self: center; }
 
-/* This week's tips (weekly report): a row per day type, good hours beside bad ones */
-.tips .tr { display: grid; grid-template-columns: 4.6rem 1fr 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.tips .tr > span, .tips .late-day { display: flex; flex-direction: column; min-width: 0; }
-.tips .d { font-weight: 600; }
-.tips b.go { color: var(--quick); } .tips b.avoid { color: var(--slow); }
-.tips small { display: block; color: var(--ink2); }
-.tips .late { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--moderate); border-radius: 10px;
-  padding: 10px 12px; margin: 12px 0; }
+/* This week's tips (weekly report): a floating pill opening a window of tables */
+.tipsbtn { position: fixed; right: calc(max(16px, env(safe-area-inset-right)) + 60px);
+  bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6; height: 48px; padding: 0 20px; border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--secband) 50%, transparent);
+  background: color-mix(in srgb, var(--secband) 50%, transparent); color: var(--ink); font-weight: 700;
+  /* half see-through: a halo in the theme's surface colour keeps the words readable over a dark camera picture */
+  text-shadow: 0 0 3px var(--surface), 0 0 6px var(--surface); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tipsbtn[hidden] { display: none; }
+.tipshead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tipshead button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink2); font-size: 20px; }
+.tips h3 { margin: 14px 0 4px; }
+.tips table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tips th, .tips td { padding: 8px 4px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line);
+  font-weight: 400; }
+.tips thead th { font-size: 13px; vertical-align: bottom; }
+.tips small { display: block; color: var(--ink2); font-size: 13px; }
+.tips .go { color: var(--quick); } .tips .avoid { color: var(--slow); }
+.tips small.today { color: var(--accent); }
+.tips small.late { color: var(--moderate); margin-top: 4px; }
+.tips b.big { display: block; font-size: 19px; }
+.tips summary { min-height: 44px; line-height: 44px; cursor: pointer; }
