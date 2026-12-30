@@ -127,7 +127,7 @@ The look is calm and flat: a warm near-black surface, slightly lighter tiles, on
 **Key Characteristics:**
 - Dark by default, light kept as an option (theme button, remembered).
 - Glance first, depth below: cameras → today so far → planner → folded detail.
-- Colour encodes the ride band (Quick / Moderate / Slow) and is never the only cue.
+- Colour encodes the minutes (green short, red long, one scale per bus and direction) and is never the only cue.
 - Flat tonal layers (surface → tile), no shadows.
 - Phone-first: 375 px wide, 44 px touch targets, no sideways scroll.
 
@@ -139,11 +139,11 @@ A neutral warm-grey base with one data blue and a traffic-light status trio.
 - **Data Blue** (`accent`): the median line and dots on charts, bars, the focus ring, complete days in the data calendar. One blue in both chart groups (950 is not given its own colour).
 
 ### Status
-- **Quick Green** (`quick`): ride under 10 min.
-- **Moderate Amber** (`moderate`): ride 10–25 min; also the holiday warning stripe.
-- **Slow Red** (`slow`): ride over 25 min; also the "data is old" warning stripe.
+- **Quick Green** (`quick`): the short part of the minutes scale (its very shortest end is the paler `--cam0`).
+- **Moderate Amber** (`moderate`): the middle of the minutes scale; also the holiday warning stripe.
+- **Slow Red** (`slow`): the long end of the minutes scale; also the "data is old" warning stripe.
 
-Bands are on the rounded minutes and are the same for every hour and both directions. Status colours reach ≥ 5.4:1 contrast against the tile in both themes.
+**Minutes scale** (`logic.minScale`): one per bus, direction and figure, from the 5th to the 95th percentile of its usual week, at least 10 min wide. Colours blend like the camera levels (`camBlend`), on the rounded minutes. Status colours reach ≥ 5.4:1 contrast against the tile in both themes.
 
 ### Chart overlays
 - **Band blue** (`--band`, accent at 22% / 16% light): the P25–P75 "usually" band.
@@ -160,7 +160,7 @@ Bands are on the rounded minutes and are the same for every hour and both direct
 - **Rule** (`line`): borders, chart grid, dividers.
 
 ### Named Rules
-**The Word Beside The Colour Rule.** Quick / Moderate / Slow colour always comes with its word (status line, heatmap key, tap caption). Colour alone never carries the meaning.
+**The Number In The Colour Rule.** A coloured bus square always carries its minutes (14-day grid: in the tap caption); a camera colour always comes with its word. Colour alone never carries the meaning.
 
 **The Clear Of The Bands Rule.** Chart line and dot colours must stay clearly apart from the green and red best/worst bands. That is why the lines are blue and today's dots are purple, not orange or green.
 
@@ -193,7 +193,7 @@ A single column, `max-width: 760px`, centred, 16px side padding, built for 375 p
 - **Sticky bar:** the direction toggle stays at the top while scrolling. The bus picker is the first thing in Bus status and pins just under it while that section is on screen (CSS sticky inside the section; its offset is the direction bar's measured height).
 - **Headings:** the two blocks are `h2` at 22px in white on a solid **blue** band (`secband` #3a5a80 slate blue, both themes; white text 7.1:1) running edge to edge across the screen, text lined up with the content. Same blue for both blocks; blue is not a status colour; Live cameras and Plan your day are `h3` at 18px; titles inside Plan your day are `h4` at 15px in `ink2`.
 - **Usual-now line:** under the cameras, bold, a 12px dot in the level colour (Clear and Moderate green, Busy amber, Jammed red) plus the word. Hidden when the usual week has no value for this weekday and hour.
-- **Bus today so far:** the camera today row's look: a bordered box, a block per hour 05–01 in two labelled rows (Bus Interval where shown, Crossing Duration, matching the Plan your day tabs; 62px label column, labels on two short lines), coloured Better / Usual / Worse against a usual hour of that weekday, current hour outlined; today's hours solid, hours to come faded at 50% in the colour of that hour's usual (no usual = dashed); a second key line "Today / Usual". tap = caption line. The headline under it reads the latest block (this hour so far, else the hour before; else the usual), e.g. "12:00–13:00 so far: a bus every 13 min (usual)"; the forecast is not shown on the page. The headline sits under it, as the camera usual line does.
+- **Bus today so far:** the camera today row's look: a bordered box, a block per hour 05–01 in two labelled rows (Bus Interval where shown, Crossing Duration, matching the Plan your day tabs; each label on its own line above its row), the minutes in each block, coloured on the minutes scale, current hour outlined; today's hours solid, hours to come show the usual, with the colour (not the number) faded to 40% (no usual = dashed); key line "Green = short, red = long", "Faded = still to come (usual)". tap = caption line. The headline under it reads the latest block (this hour so far, else the hour before; else the usual), e.g. "12:00–13:00 so far: a bus every 13 min (usual)"; the forecast is not shown on the page. The headline sits under it, as the camera usual line does.
 - **Day buttons:** 7 equal columns, 4px gap.
 - **Cameras:** auto-fit columns of at least 260px (one column on a phone, two on wider screens).
 - **Heatmap:** 76px label column + 21 hour columns (05–01h), 2px gap.
@@ -243,13 +243,14 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 
 ### Hour bars (no chart library)
 - The picked day runs **across** the screen, one column per hour (05 → 01), like "popular times": the minutes sit on top of each bar (11px), the bar grows up from a 150px track, the hour is written underneath every 3 hours and for the picked hour (never two labels side by side). The whole day fits a 375px phone without scrolling. Columns are narrow (~15px) but 190px tall, so they stay tappable. "Hour you leave (24-h clock) →" under them, and the key sentence repeats below, so every colour has its word nearby.
-- Bar 12px tall, 3px radius, in the status colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
+- Bar 12px tall, 3px radius, in the minutes-scale colour; length on one scale per bus and choice (the week's largest median). Rough hours at half opacity; missing hours show "—" and no bar.
 - The picked hour has a 2px ink outline; tapping a row shows its full text underneath.
 - Each chart (camera today, camera week, whole week, hour by hour, 14-day heatmap) sits in a faint 1px `--line` box, radius 12, padding 10/12.
 - More detail (14-day heatmap) shows only on the Crossing tab; the Bus Interval tab has none (buses seen per hour repeated the interval and undercounted it).
 
 ### Heatmap and data calendar
-- Heatmap: 16px-tall cells, 2px radius, in the status colours, with a Quick / Moderate / Slow key; the selected cell has a 2px ink outline.
+- Whole week grid: 24px-tall cells with the minutes inside (3% of the page width, 9.5–13px), 28px label column, 1px column gap, so two digits fit at 375px. Number ink flips to the surface colour on strong colours. Under 3 days: colour faded, number not.
+- Heatmap (14 days): 16px-tall cells, 2px radius, colour only (too narrow for numbers on a phone), on the same scale. Key under both: a gradient bar with its two ends in minutes. The selected cell has a 2px ink outline.
 - Data calendar: 7-column week grid of square cells: complete = blue fill, partial = diagonal half-fill, missing = dashed outline, no data = tile; today outlined; ★ marks a public holiday.
 
 ### Folded detail
@@ -272,7 +273,7 @@ A 48px round button, `ink` fill with `surface` "?" (the inverse of the page, so 
 - **Do** respect `prefers-reduced-motion` (transitions are already switched off by it); keep motion to 150ms colour changes.
 
 ### Don't:
-- **Don't** use colour as the only signal for Quick / Moderate / Slow.
+- **Don't** use colour as the only signal: show the minutes or the word.
 - **Don't** use green, red or orange for chart lines or dots: they clash with the best/worst bands.
 - **Don't** add shadows, gradients, web fonts or decorative images.
 - **Don't** add alarming banners; a warning is one short line with a coloured stripe.

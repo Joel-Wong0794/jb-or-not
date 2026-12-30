@@ -157,6 +157,25 @@ export function statusOf(min, base, kind = "ride") {
   return { key: KEYS[i], word: WORDS[kind][i] };
 }
 
+// Colour of the bus grids: the minutes themselves, on one scale per bus, direction and figure, so the same number
+// has the same colour on every day and hour. The scale runs from the short end of that bus's usual week (lo) to the
+// long end (hi). The ends are the 5th and 95th percentile of the week's hours, so one odd hour does not stretch it.
+// SCALE_SPAN: never narrower than 10 min, or a bus that always takes 3-4 min would run from green to red.
+export const SCALE_SPAN = 10;
+export function minScale(g, kind) {
+  const v = Object.values((g && g.typical) || {}).flatMap(byHour => HOURS.map(hh => byHour[hh] && byHour[hh][kind]))
+    .filter(s => s && s.median !== null && s.median !== undefined).map(s => s.median).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const at = p => Math.round(v[Math.round(p * (v.length - 1))]), lo = at(0.05);
+  return { lo, hi: Math.max(at(0.95), lo + SCALE_SPAN) };
+}
+// where a figure sits on that scale: 0 (lo or less) to 3 (hi or more), the steps of camBlend. Uses the minutes as
+// shown (rounded), so two squares with the same number never differ in colour.
+export function minScore(min, scale) {
+  if (min === null || min === undefined || !scale) return null;
+  return Math.min(3, Math.max(0, (Math.round(min) - scale.lo) / (scale.hi - scale.lo) * 3));
+}
+
 // The Bus status headline: one line from the Now block (stripBlocks()[0]), drawn like the camera's usual line.
 // main = the lead figure (the gap between buses where shown, else the ride), with its status word; rest = the ride
 // after a gap. null when the block has no figure (no buses, not enough data).
@@ -273,7 +292,7 @@ function cellOf(g, day, hh, kind, rules, base) {
   const rough = s.days < rules.min_days, status = statusOf(value, base, kind);
   const what = kind === "gap" ? `a bus every ${minText(value)}` : minText(value);
   return { hh, value, status, rough,
-    text: `${head}${what} (${status.word}), from ${plural(s.days, "day")}` };
+    text: `${head}${what}, from ${plural(s.days, "day")}` };
 }
 
 // Plan your day's list: one day hour by hour. width = the bar, in % of the largest figure of this bus over the
@@ -426,7 +445,7 @@ export function busToday(g, kind, { day, hour, rules }) {
     return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
   const cell = (hh, v, mode, text) => {
     const st = statusOf(v, base, kind);
-    return { hh, v: Math.round(v), cls: st ? st.key : "", mode, text: text + (st && !(mode === "ahead" && st.key === "usual") ? ` · ${st.word}` : "") };
+    return { hh, v: Math.round(v), cls: st ? st.key : "", mode, text };
   };
   return HOURS.map((hh, k) => {
     const u = g.typical && g.typical[day] && g.typical[day][hh] && g.typical[day][hh][kind];

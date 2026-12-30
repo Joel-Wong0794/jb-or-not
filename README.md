@@ -32,7 +32,7 @@ The page answers four questions, in order:
 | Question | Section | What you see |
 |---|---|---|
 | **What's the road like right now?** | Traffic condition | The live Causeway camera, with the traffic in your direction rated **Clear / Moderate / Busy / Jammed**, and how busy it usually is at this hour on this weekday |
-| **How are the buses running today?** | Today so far | One block per hour for the bus interval and the crossing, coloured against a usual hour of that weekday: today's hours so far, then the usual for the hours to come (faded), with a one-line summary of the latest hour |
+| **How are the buses running today?** | Today so far | One block per hour for the bus interval and the crossing, with the minutes in it, coloured from green (short) to red (long): today's hours so far, then the usual for the hours to come (faded), with a one-line summary of the latest hour |
 | **When is the best time to go?** | Plan your day | A typical week at a glance (weekday × hour), then any day hour by hour |
 | **Which hours were good and bad lately?** | This week's tips (floating button) | Rebuilt every Monday from up to 8 weeks: today's quickest and slowest hour, then the quickest and slowest hours to leave JB by day of the week (and, into JB, the lightest and heaviest road), with how reliable that is |
 
@@ -45,7 +45,8 @@ Pick a direction (**Going to JB** or **Returning to Singapore**) and a bus (**16
 | **Clear / Moderate / Busy / Jammed** | How full the road is in your direction, read from the live camera every 10 minutes |
 | **Bus every 6 min** | Typical time between buses leaving the berth: roughly how long you'll wait |
 | **Crossing 12 min** | Time on the bus from one checkpoint to the other. Immigration queues are not included |
-| **Quicker / Usual / Slower**, **More often / Usual / Less often** | The ride time and the bus frequency compared with a normal hour on the same weekday. Every colour comes with a word, so you never have to rely on colour alone |
+| **Green to red squares** | The minutes themselves, short to long, on one scale for each bus and direction, so any two days or hours can be compared. The number is in the square (in the 14-day grid, tap it), so you never have to rely on colour alone |
+| **(quicker)**, **(more often)** in the summary line | The latest hour compared with a normal hour on the same weekday |
 | **expected** (in the Now block) | A short-term estimate: the usual for this hour, adjusted by how the last hour actually ran |
 | **usually** | The typical value for this weekday and hour over the past 4 weeks, every day included (holidays too) |
 | **N days** | How many days a figure is based on. Under 3 days is marked *rough* |

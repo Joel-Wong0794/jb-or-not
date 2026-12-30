@@ -61,10 +61,10 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .dirs button { min-height: 52px; }
 .dirs small { display: block; font-size: 12px; opacity: .85; font-weight: 400; }
 
-/* status colours, always paired with the word, never colour alone. Rides and gaps: quick = better than this
-   weekday's usual, usual (neutral), slow = worse. Camera levels: quick / moderate / slow */
-:root, :root[data-theme="dark"] { --quick: #3fbf8a; --moderate: #e3a33b; --slow: #f07a7a; --usual: #9aa6bb; }
-:root[data-theme="light"] { --quick: #11704c; --moderate: #8a5600; --slow: #bb2a2a; --usual: #556073; }
+/* status colours: the short, middle and long parts of the bus minutes scale, and the camera levels (--cam0..3
+   below); always with a number or a word, never colour alone */
+:root, :root[data-theme="dark"] { --quick: #3fbf8a; --moderate: #e3a33b; --slow: #f07a7a; }
+:root[data-theme="light"] { --quick: #11704c; --moderate: #8a5600; --slow: #bb2a2a; }
 
 /* holiday warning line */
 .warn { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid var(--moderate); background: var(--tile);
@@ -92,8 +92,6 @@ button { cursor: pointer; transition: background-color .15s ease, color .15s eas
 .hours .hr .v { text-align: right; font-variant-numeric: tabular-nums; }
 .hours .track { height: 14px; }
 .hours .fill { display: block; height: 100%; border-radius: 3px; background: var(--line); }
-.hours .fill.quick { background: var(--quick); } .hours .fill.usual { background: var(--usual); }
-.hours .fill.slow { background: var(--slow); }
 .hours .hr.rough .fill { opacity: .5; }
 .hours .hr.sel { cursor: default; }
 .hours .hr.sel { outline: 2px solid var(--ink); outline-offset: -2px; background: var(--tile); }
@@ -121,11 +119,6 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .heat .hh { color: var(--ink2); text-align: left; overflow: visible; white-space: nowrap; }
 .heat .rl { color: var(--ink2); white-space: nowrap; padding-right: 4px; line-height: 16px; }
 .heat .c { height: 16px; border-radius: 2px; background: var(--tile); }
-/* heatmap squares in the Bus status colours, against each weekday's usual (the key and tap caption carry the words) */
-.heat .c.quick, .heatkey i.quick { background: var(--quick); }
-.heat .c.moderate, .heatkey i.moderate { background: var(--moderate); }
-.heat .c.slow, .heatkey i.slow { background: var(--slow); }
-.heat .c.usual, .heatkey i.usual { background: var(--usual); }
 /* camera levels (usual traffic grid): Clear a pale green, Moderate green, Busy amber, Jammed red */
 /* camera levels; the camera grids blend between them by the hour's average (logic.camBlend) */
 :root { --cam0: color-mix(in srgb, var(--quick) 35%, var(--tile)); --cam1: var(--quick); --cam2: var(--moderate);
@@ -170,7 +163,6 @@ details > summary { cursor: pointer; color: var(--ink2); font-size: 14px; margin
 .camusual .camlv { font-size: 1.2em; font-weight: 750; text-decoration: underline 3px; text-underline-offset: 4px;
   text-decoration-skip-ink: none; }
 .bushead { margin: 14px 0 0; }
-.bushead .st.quick { color: var(--quick); } .bushead .st.usual { color: var(--usual); } .bushead .st.slow { color: var(--slow); }
 .camdot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--line); }
 .camdot.quick { background: var(--quick); } .camdot.moderate { background: var(--moderate); }
 .camdot.slow { background: var(--slow); }
@@ -237,7 +229,7 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 .heatkey i.nil { background: none; outline: 1px dashed var(--line); outline-offset: -1px; }
 #bustoday + .bushead { margin-top: 12px; }
 /* today solid, hours to come faded (the usual) */
-.heat .c.ahead, .heatkey i.ahead { opacity: .5; }
+.heat .c.ahead { opacity: .5; }
 /* row labels on two short lines ("Bus / Interval", "Crossing / Duration") so the blocks keep their width */
 .heat.week.bustoday .rl { white-space: normal; line-height: 11px; align-self: center; }
 
@@ -262,3 +254,19 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 .tips small.late { color: var(--moderate); margin-top: 4px; }
 .tips b.big { display: block; font-size: 19px; }
 .tips summary { min-height: 44px; line-height: 44px; cursor: pointer; }
+
+/* bus grids: the minutes in the square, coloured on the bus's own scale (logic.minScale). Numbers scale with the
+   page width so two digits fit 21 columns on a phone. Rough and still-to-come squares fade the colour only, so the
+   number stays readable. */
+.heat .c.min { background: var(--c); }
+.heat.week .c.min { color: var(--ink); font-size: clamp(9.5px, 3cqw, 13px); line-height: 24px; text-align: center;
+  font-variant-numeric: tabular-nums; letter-spacing: -.03em; overflow: hidden; }
+.heat.week .c.min.hot, :root:not([data-theme="light"]) .heat.week .c.min.mid:not(.rough, .ahead) { color: var(--surface); }
+.heat.week .c.min.rough, .heat.week .c.min.ahead { opacity: 1; color: var(--ink);
+  background: color-mix(in oklab, var(--c) 40%, var(--surface)); }
+#week .heat.week { gap: 2px 1px; grid-template-columns: 28px repeat(21, minmax(0, 1fr)); }
+#week .c, #bustoday .c { height: 24px; }
+#week .rl { line-height: 24px; }
+/* today: each row's name on its own line above it, so the squares get the full width */
+.heat.week.bustoday { gap: 2px 1px; grid-template-columns: repeat(21, minmax(0, 1fr)); }
+.heat.week.bustoday .rl { grid-column: 1 / -1; line-height: 18px; margin-top: 4px; }
