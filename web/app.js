@@ -151,28 +151,32 @@ function renderStrip(g) {
   const hl = L.busHeadline(b), line = $("#bushead");
   line.hidden = !hl;
   if (hl) {
-    const c = hl.status ? `var(--${hl.status.key})` : "var(--line)";
+    const lead = b.gap !== null && b.gap !== undefined ? "gap" : "ride";
+    const c = L.camBlend(L.minScore(b[lead], L.minScale(g, lead)) || 0);  // same colour as the block
     line.replaceChildren(h("span", { class: "camdot", style: `background: ${c}` }),
       h("span", {}, `${hl.prefix} `, h("strong", { class: "camlv", style: `text-decoration-color: ${c}`, text: hl.main }),
-        hl.status ? h("span", { class: `st ${hl.status.key}`, text: ` (${hl.status.word.toLowerCase()})` }) : null, hl.rest));
+        hl.status ? h("span", { class: "st", text: ` (${hl.status.word.toLowerCase()})` }) : null, hl.rest));
   }
 }
 
 // Today so far for the picked bus, drawn like the camera's today row: one block per hour, a row for the bus interval
-// (where shown) and one for the crossing, coloured against this weekday's usual (logic.busToday). Past -> now -> ahead:
+// (where shown) and one for the crossing, with the minutes, coloured on the bus's own scale (logic.minScale). Past -> now -> ahead:
 // today's hours solid (the current one so far), hours to come faded (the usual).
 // The current hour is outlined. Tap a block for its hour.
 function busToday(g, now) {
   const box = $("#bustoday"), hh = String(now.hour).padStart(2, "0"), opts = { day: now.day, hour: now.hour, rules: data.rules };
-  const rows = [g.gap_shown && ["Bus Interval", L.busToday(g, "gap", opts)], ["Crossing Duration", L.busToday(g, "ride", opts)]].filter(Boolean);
+  const rows = [g.gap_shown && ["Bus Interval", L.busToday(g, "gap", opts), L.minScale(g, "gap")], ["Crossing Duration", L.busToday(g, "ride", opts), L.minScale(g, "ride")]].filter(Boolean);
   box.hidden = !rows.some(([, cells]) => cells.some(c => c.v !== null));
   if (box.hidden) return box.replaceChildren();
   const grid = h("div", { class: "heat week bustoday", role: "grid", "aria-label": `${g.name}: today by hour` });
-  grid.append(h("span", {}), ...L.HOURS.map((x, i) => h("span", { class: "hh", text: i % 3 === 0 ? x : "" })));
-  rows.forEach(([name, cells]) => {
+  grid.append(...L.HOURS.map((x, i) => h("span", { class: "hh", text: i % 3 === 0 ? x : "" })));
+  rows.forEach(([name, cells, scale]) => {
     grid.append(h("span", { class: "rl", text: name }));
-    cells.forEach(c => grid.append(h("span", { class: ["c", c.cls, c.mode, c.hh === hh && "sel"].filter(Boolean).join(" "),
-      title: `${name}, ${c.text}`, "data-text": `${name}, ${c.text}` })));
+    cells.forEach(c => {
+      const m = minCell(c.v, scale);
+      grid.append(h("span", { class: ["c", m.cls, c.cls === "nil" && "nil", c.mode, c.hh === hh && "sel"].filter(Boolean).join(" "),
+        style: m.style, title: `${name}, ${c.text}`, "data-text": `${name}, ${c.text}` }, c.v === null ? null : String(c.v)));
+    });
   });
   const tip = h("p", { class: "camtip", role: "status", text: "" });
   grid.addEventListener("click", e => {
@@ -182,12 +186,22 @@ function busToday(g, now) {
     c.classList.add("sel");
     tip.textContent = c.dataset.text;
   });
-  const key = h("div", { class: "heatkey" }, h("span", { text: `Against a usual ${L.DAY_FULL[now.day]}:` }),
-    ...[["quick", "Better"], ["usual", "Usual"], ["slow", "Worse"]]
-      .map(([k, w]) => h("span", {}, h("i", { class: k }), w)));
-  const how = h("div", { class: "heatkey" }, ...[["seen", "Today"], ["ahead", "Usual"]]
-    .map(([m, w]) => h("span", {}, h("i", { class: `usual ${m}` }), w)));
-  box.replaceChildren(h("p", { class: "note", text: "Today, by hour · tap a block" }), grid, key, how, tip);
+  const how = h("div", { class: "heatkey" }, h("span", { text: "Green = short, red = long" }),
+    h("span", { text: "Faded = still to come (usual)" }));
+  box.replaceChildren(h("p", { class: "note", text: "Today, minutes by hour · tap a block" }), grid, how, tip);
+}
+
+// a square's colour for its minutes (logic.minScore), and "hot" (or "mid", dark theme only) where it needs the
+// opposite ink for the number on it
+function minCell(v, scale) {
+  const s = L.minScore(v, scale);
+  return s === null ? { cls: "", style: null } : { cls: s >= 0.7 ? "min hot" : s >= 0.4 ? "min mid" : "min", style: `--c: ${L.camBlend(s)}` };
+}
+// key: the colour bar with its two ends in minutes
+function minKey(scale) {
+  return h("div", { class: "camkey", role: "img",
+    "aria-label": `Colour: from green, ${scale.lo} min or less, to red, ${scale.hi} min or more` },
+    h("i", {}), h("div", {}, h("span", { text: `${scale.lo} min or less` }), h("span", { text: `${scale.hi} min or more` })));
 }
 
 let camsBuilt = false;
@@ -229,18 +243,17 @@ function renderCoverage(page) {
 // ---------- heatmap (plain HTML grid) ----------
 
 function heatmapParts(page, g) {
-  const hm = g.heatmap, ph = new Set(data.ph_dates);
+  const scale = L.minScale(g, "ride"), hm = g.heatmap, ph = new Set(data.ph_dates);
   const cap = h("p", { class: "note", "aria-live": "polite", text: "Tap a square for its figure." });
   const grid = h("div", { class: "heat", role: "grid", "aria-label": TITLES.heat });
   grid.append(h("span", {}), ...hm.hours.map((hh, i) => h("span", { class: "hh", text: i % 3 === 0 ? hh : "" })));
   hm.days.forEach((d, r) => {
-    const base = L.dayBase(g, L.weekdayOf(d), "ride");
     grid.append(h("span", { class: "rl", text: L.dayLabel(d) + (ph.has(d) ? " ★" : "") }));
     hm.hours.forEach((hh, c) => {
-      const v = hm.median[r][c], st = L.statusOf(v, base);  // against that date's weekday usual, as today so far
+      const v = hm.median[r][c], m = minCell(v, scale);
       const text = v === null ? `${L.dayLabel(d)}, ${L.slotLabel(hh)}: no trips`
-        : `${L.dayLabel(d)}, ${L.slotLabel(hh)}: ${L.minText(v)} (${st && st.word}), from ${hm.n[r][c]} trips`;
-      grid.append(h("span", { class: `c${st ? " " + st.key : ""}`, title: text, "data-t": text }));
+        : `${L.dayLabel(d)}, ${L.slotLabel(hh)}: ${L.minText(v)}, from ${hm.n[r][c]} trips`;
+      grid.append(h("span", { class: `c ${m.cls}`, style: m.style, title: text, "data-t": text }));
     });
   });
   grid.addEventListener("click", e => {
@@ -251,17 +264,8 @@ function heatmapParts(page, g) {
     cap.textContent = c.dataset.t;
   });
   return [h("h4", { text: TITLES.heat }),
-    h("p", { class: "note", text: "Time to cross the Causeway, by day and hour · ★ public holiday" }),
-    ...(hm.days.length ? [grid, heatKey(), cap] : [h("p", { class: "note", text: "No trips measured yet." })])];
-}
-
-// key under a grid, as a sentence: "Buses come… [More often] [Usual] [Less often] …than on a usual hour of that
-// weekday" (the word always beside the colour)
-function heatKey(kind = "ride") {
-  const words = kind === "gap" ? ["More often", "Usual", "Less often"] : ["Quicker", "Usual", "Slower"];
-  return h("div", { class: "heatkey" }, h("span", { text: kind === "gap" ? "Buses come…" : "The ride is…" }),
-    ...["quick", "usual", "slow"].map((k, i) => h("span", {}, h("i", { class: k }), words[i])),
-    h("span", { class: "then", text: "…than on a usual hour of that day" }));
+    h("p", { class: "note", text: "Minutes to cross the Causeway, by day and hour · ★ public holiday" }),
+    ...(hm.days.length ? [grid, scale && minKey(scale), cap].filter(Boolean) : [h("p", { class: "note", text: "No trips measured yet." })])];
 }
 
 // The whole week: the usual figure for every weekday and hour (past 4 weeks), for the choice above it
@@ -269,15 +273,17 @@ function heatKey(kind = "ride") {
 // the list below shows that day with the hour outlined.
 function renderWeek(g) {
   const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "time to cross";
-  const today = nowParts().day, rows = L.weekGrid(g, data.rules, kind);
+  const today = nowParts().day, rows = L.weekGrid(g, data.rules, kind), scale = L.minScale(g, kind);
   const grid = h("div", { class: "heat week", role: "grid", "aria-label": `Usual ${what} by weekday and hour` });
   grid.append(h("span", {}), ...L.HOURS.map((hh, i) => h("span", { class: "hh", text: i % 3 === 0 ? hh : "" })));
   rows.forEach(r => {
     grid.append(h("span", { class: `rl${r.day === today ? " today" : ""}`, text: r.day }));
     r.cells.forEach(c => {
       const sel = r.day === state.day && c.hh === state.hour;
-      grid.append(h("span", { class: ["c", c.status && c.status.key, c.rough && "rough", sel && "sel"]
-        .filter(Boolean).join(" "), title: c.text, "data-wd": r.day, "data-wh": c.hh }));
+      const m = minCell(c.value, scale);
+      grid.append(h("span", { class: ["c", m.cls, c.rough && "rough", sel && "sel"].filter(Boolean).join(" "),
+        style: m.style, title: c.text, "data-wd": r.day, "data-wh": c.hh },
+        c.value === null ? null : String(Math.round(c.value))));
     });
   });
   grid.addEventListener("click", e => {
@@ -286,8 +292,8 @@ function renderWeek(g) {
   });
   const any = rows.some(r => r.cells.some(c => c.value !== null));
   $("#week").replaceChildren(h("h4", { text: "The whole week" }),
-    h("p", { class: "note", text: `Usual ${what}: a typical week, past 4 weeks · tap a square` }),
-    ...(any ? [grid, h("p", { class: "axis", text: "Hour you leave (24-h clock) →" }), heatKey(kind)]
+    h("p", { class: "note", text: `Usual minutes ${kind === "gap" ? "between buses" : "to cross"}, past 4 weeks · tap a square` }),
+    ...(any ? [grid, h("p", { class: "axis", text: "Hour you leave (24-h clock) →" }), minKey(scale)]
       : [h("p", { class: "note", text: "Not enough data yet." })]));
 }
 
@@ -297,7 +303,8 @@ function renderWeek(g) {
 const labelled = hh => hh === state.hour || (Number(hh) % 3 === 0 &&
   !(state.hour && Math.abs(L.HOURS.indexOf(hh) - L.HOURS.indexOf(state.hour)) === 1));
 function renderHours(page, g) {
-  const kind = state.tab === "ride" ? "ride" : "gap", day = state.day, d = L.dayHours(g, day, kind, data.rules);
+  const kind = state.tab === "ride" ? "ride" : "gap", day = state.day, d = L.dayHours(g, day, kind, data.rules),
+    scale = L.minScale(g, kind);
   const cap = h("p", { class: "note pickcap", "aria-live": "polite",
     text: (d.rows.find(r => r.hh === state.hour) || {}).text || "" });
   // the whole day across the screen (like "popular times"): one column per hour, minutes on top, the hour
@@ -306,14 +313,15 @@ function renderHours(page, g) {
     type: "button", class: ["hr", r.hh === state.hour && "sel", r.rough && "rough"].filter(Boolean).join(" "),
     "data-hr": r.hh, title: r.text, "aria-label": r.text },
     h("span", { class: "track" }, h("span", { class: "v", text: r.value === null ? "—" : String(Math.round(r.value)) }),
-      h("span", { class: `fill ${r.status ? r.status.key : ""}`, style: `height:calc((100% - 16px) * ${r.width / 100})` })),
+      h("span", { class: "fill", style: `height:calc((100% - 16px) * ${r.width / 100})`
+        + (r.value === null ? "" : `;background:${L.camBlend(L.minScore(r.value, scale))}`) })),
     h("span", { class: ["hh", labelled(r.hh) && "lab"].filter(Boolean).join(" "),
       text: r.hh }))));
   const axis = h("p", { class: "axis across", text: "Hour you leave (24-h clock) →" });
   $("#hours").replaceChildren(...[h("h4", { text: `${L.DAY_NAMES[day]}, hour by hour` }),
     h("p", { class: "note", text: kind === "gap" ? `Minutes between buses at the ${page.berth} berth`
       : "Minutes across the Causeway" }),
-    ...(d.any ? [list, axis, cap, heatKey(kind)] : [h("p", { class: "note", text: "Not enough data yet." })])]);
+    ...(d.any ? [list, axis, cap, minKey(scale)] : [h("p", { class: "note", text: "Not enough data yet." })])]);
 }
 
 // More detail (folded, Crossing tab only): the last 14 days. Filled when open (a closed fold has no width for the

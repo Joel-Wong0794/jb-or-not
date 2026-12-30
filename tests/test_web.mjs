@@ -235,7 +235,7 @@ test("whole week grid: one row per weekday, one cell per hour, each against its 
   assert.equal(rows[0].cells.length, L.HOURS.length);
   const mon7 = rows[0].cells.find(c => c.hh === "07");  // Monday's usual 12: 27 is Slower
   assert.equal(mon7.status.key, "slow"); assert.equal(mon7.rough, false);
-  assert.equal(mon7.text, "Monday, 07:00–08:00: 27 min (Slower), from 4 days");
+  assert.equal(mon7.text, "Monday, 07:00–08:00: 27 min, from 4 days");
   const mon13 = rows[0].cells.find(c => c.hh === "13");
   assert.equal(mon13.status.key, "usual");  // 9.6 shows as 10 min: within 3 of 12
   assert.equal(mon13.rough, true);
@@ -244,7 +244,7 @@ test("whole week grid: one row per weekday, one cell per hour, each against its 
   assert.equal(empty.status, null);
   assert.equal(empty.text, "Tuesday, 05:00–06:00: not enough data yet");
   // Saturday's only hour is its own usual, so the same 12 min that is Usual on Monday is Usual here too
-  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min (Usual), from 1 day");
+  assert.equal(rows[5].cells.find(c => c.hh === "18").text, "Saturday, 18:00–19:00: 12 min, from 1 day");
   assert.equal(L.weekGrid({}, rules).length, 7);  // no typical yet: empty rows, no crash
 });
 
@@ -259,7 +259,7 @@ test("hours list for one day: minutes, bar width on the bus's week scale, status
   assert.deepEqual([r("07").value, r("07").width, r("07").status.key], [4, 20, "quick"]);  // 4 of Sat's 20
   assert.deepEqual([r("22").width, r("22").rough], [75, true]);
   assert.deepEqual([r("05").value, r("05").width, r("05").status], [null, 0, null]);  // missing hour: no bar
-  assert.equal(r("07").text, "Friday, 07:00–08:00: a bus every 4 min (More often), from 4 days");
+  assert.equal(r("07").text, "Friday, 07:00–08:00: a bus every 4 min, from 4 days");
   assert.equal(L.dayHours({ ...g, gap_shown: false }, "Fri", "gap", rules).any, false);  // e.g. 950 JB -> SG
   assert.equal(L.dayHours({}, "Mon", "ride", rules).any, false);
 });
@@ -271,8 +271,8 @@ test("whole week grid for the Waiting tab: the gap between buses, only where it 
   const fri = L.weekGrid(g, rules, "gap")[4].cells;  // Friday's usual gap: 8 (margin 2)
   const c7 = fri.find(c => c.hh === "07"), c22 = fri.find(c => c.hh === "22");
   assert.deepEqual([c7.value, c7.status.key], [4, "quick"]);
-  assert.equal(c7.text, "Friday, 07:00–08:00: a bus every 4 min (More often), from 4 days");
-  assert.equal(c22.text, "Friday, 22:00–23:00: a bus every 15 min (Less often), from 2 days");
+  assert.equal(c7.text, "Friday, 07:00–08:00: a bus every 4 min, from 4 days");
+  assert.equal(c22.text, "Friday, 22:00–23:00: a bus every 15 min, from 2 days");
   const hidden = L.weekGrid({ ...g, gap_shown: false }, rules, "gap");
   assert.ok(hidden.every(r => r.cells.every(c => c.value === null)));  // e.g. 950 JB -> SG: no gap figures
   assert.equal(L.weekGrid(g, rules)[4].cells.find(c => c.hh === "07").value, 30);  // default: the ride
@@ -448,21 +448,21 @@ test("busToday: measured hours today, later hours the usual (faded); no forecast
   const at = hh => cells.find(c => c.hh === hh);
   // measured hours: solid, against this weekday's base (median of 10, 10, 10, 10, 16 = 10)
   assert.deepEqual(at("06"), { hh: "06", v: 5, cls: "quick", mode: "seen",
-    text: "06:00–07:00: 5 min to cross (usually 10) · Quicker" });
+    text: "06:00–07:00: 5 min to cross (usually 10)" });
   assert.equal(at("07").cls, "usual");
   assert.deepEqual(at("05"), { hh: "05", v: null, cls: "", mode: "none", text: "05:00–06:00: too few buses seen" });
   // current hour without a forecast: measured so far (too few here)
   assert.deepEqual(at("08"), { hh: "08", v: null, cls: "", mode: "none", text: "08:00–09:00 so far: too few buses seen" });
   // later hours: the usual, faded; no usual -> dashed
   assert.deepEqual(at("09"), { hh: "09", v: 10, cls: "usual", mode: "ahead", text: "09:00–10:00: usually 10 min to cross" });
-  assert.deepEqual(at("10"), { hh: "10", v: 16, cls: "slow", mode: "ahead", text: "10:00–11:00: usually 16 min to cross · Slower" });
+  assert.deepEqual(at("10"), { hh: "10", v: 16, cls: "slow", mode: "ahead", text: "10:00–11:00: usually 16 min to cross" });
   assert.deepEqual(at("11"), { hh: "11", v: null, cls: "nil", mode: "ahead", text: "11:00–12:00: not yet" });
   // the current hour is always measured so far: a forecast stays out of the grid (it is in the headline only)
   const fc = { ...g, forecast: { "08": 15.4 } };
   assert.equal(L.busToday(fc, "ride", opts).find(c => c.hh === "08").mode, "none");
   const gaps = L.busToday(g, "gap", opts);
   assert.deepEqual(gaps.find(c => c.hh === "06"), { hh: "06", v: 3, cls: "quick", mode: "seen",
-    text: "06:00–07:00: a bus every 3 min (usually 6) · More often" });
+    text: "06:00–07:00: a bus every 3 min (usually 6)" });
   assert.equal(gaps.find(c => c.hh === "09").text, "09:00–10:00: usually a bus every 6 min");
   // after midnight the service day goes on: at 00:30 every hour up to 23 is past
   assert.equal(L.busToday(g, "ride", { ...opts, hour: 0 }).find(c => c.hh === "23").mode, "none");
@@ -482,4 +482,16 @@ test("weekly tips: beside data.json, shown while under 9 days old", () => {
   assert.ok(!L.reportFresh(report, new Date("2026-12-23T04:00:00+08:00")));  // a missed week
   assert.ok(!L.reportFresh({ ...report, schema_version: 2 }, new Date("2026-12-15T00:00:00+08:00")));
   assert.ok(!L.reportFresh(null));
+});
+
+test("minScale / minScore: one minutes scale per bus, ends at the week's 5th and 95th percentile", () => {
+  const week = v => ({ typical: { Mon: Object.fromEntries(L.HOURS.map((hh, i) => [hh, { ride: { median: v(i) } }])) } });
+  const g = week(i => (i === 20 ? 90 : i + 2));  // 2..21 min and one odd 90-min hour
+  assert.deepEqual(L.minScale(g, "ride"), { lo: 3, hi: 21 });  // the 90 does not stretch it
+  assert.deepEqual([2, 3, 12, 21, 90].map(m => L.minScore(m, { lo: 3, hi: 21 })), [0, 0, 1.5, 3, 3]);
+  assert.equal(L.minScore(11.6, { lo: 3, hi: 21 }), L.minScore(12.4, { lo: 3, hi: 21 }));  // both show "12"
+  // always 3-4 min: the scale stays 10 min wide, so 4 min does not turn red
+  assert.deepEqual(L.minScale(week(i => 3 + i % 2), "ride"), { lo: 3, hi: 13 });
+  assert.equal(L.minScale({ typical: {} }, "ride"), null);
+  assert.equal(L.minScore(null, { lo: 3, hi: 13 }), null);
 });
