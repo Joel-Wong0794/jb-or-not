@@ -278,6 +278,32 @@ test("whole week grid for the Waiting tab: the gap between buses, only where it 
   assert.equal(L.weekGrid(g, rules)[4].cells.find(c => c.hh === "07").value, 30);  // default: the ride
 });
 
+test("weekBlocks: 7 rows of 3-hour blocks, median of the hours, range by hour in the caption", () => {
+  const rules = { min_days: 3 };
+  const ride = (median, days = 4) => ({ ride: { median, days } });
+  const g = { typical: {
+    Mon: { "05": ride(6), "06": ride(21.6), "07": ride(23), "08": ride(13), "09": ride(16), "23": ride(3, 2), "00": ride(3, 1) },
+    Tue: { "11": ride(9) } } };
+  const rows = L.weekBlocks(g, rules);
+  assert.equal(rows.length, 7); assert.ok(rows.every(r => r.blocks.length === 7));
+  const [b5, b8, b11] = rows[0].blocks, b23 = rows[0].blocks[6];
+  assert.deepEqual([b5.value, b5.hours, b5.rough], [21.6, ["05", "06", "07"], false]);
+  assert.equal(b5.text, "Monday, 05:00–08:00: about 22 min, 6–23 min by hour");
+  assert.equal(b8.value, 14.5);  // two hours with data: halfway
+  assert.equal(b11.value, null);
+  assert.equal(b11.text, "Monday, 11:00–14:00: not enough data yet");
+  assert.equal(b23.rough, true);  // every hour under 3 days
+  assert.equal(b23.text, "Monday, 23:00–02:00: about 3 min each hour");  // past midnight; no spread to show
+  assert.equal(rows[1].blocks[2].text, "Tuesday, 11:00–14:00: about 9 min (11:00–12:00 only)");  // one hour of three
+  assert.equal(L.weekBlocks({}, rules).length, 7);  // no typical yet
+  const gap = { gap_shown: true, typical: { Fri: { "08": { gap: { median: 6, days: 4 } }, "09": { gap: { median: 9, days: 4 } } } } };
+  assert.equal(L.weekBlocks(gap, rules, "gap")[4].blocks[1].text, "Friday, 08:00–11:00: a bus about every 8 min, 6–9 min by hour");
+  assert.ok(L.weekBlocks({ ...gap, gap_shown: false }, rules, "gap").every(r => r.blocks.every(b => b.value === null)));
+  // tapping a block picks an hour: the picked one if it is inside, else its first hour with data
+  assert.equal(L.blockHour(b5, "06"), "06"); assert.equal(L.blockHour(b5, "18"), "05");
+  assert.equal(L.blockHour(rows[1].blocks[2], "18"), "11"); assert.equal(L.blockHour(b11, "18"), "11");
+});
+
 test("cameraRows: both directions, colours, stale or missing left out", () => {
   const now = Date.parse("2026-12-07T16:00:00+08:00");
   const latest = { slot: "15:50", taken_at: "2026-12-07T15:56:05",

@@ -295,6 +295,36 @@ function cellOf(g, day, hh, kind, rules, base) {
     text: `${head}${what}, from ${plural(s.days, "day")}` };
 }
 
+// The whole week drawn as 3-hour blocks (user, 31 Dec 2026: a number in all 147 hour squares was too cluttered on a
+// phone). The 21 hours split evenly into 7 blocks: 05-08, 08-11 ... 23-02. value = the median of the block's hourly
+// figures; a block can hide an odd hour, so the caption gives the lowest and highest hour in it.
+export const BLOCK_HOURS = 3;
+export function weekBlocks(g, rules, kind = "ride") {
+  return weekGrid(g, rules, kind).map(({ day, cells }) => {
+    const blocks = [];
+    for (let i = 0; i < cells.length; i += BLOCK_HOURS) blocks.push(blockOf(day, cells.slice(i, i + BLOCK_HOURS), kind));
+    return { day, blocks };
+  });
+}
+
+function blockOf(day, cells, kind) {
+  const hours = cells.map(c => c.hh), seen = cells.filter(c => c.value !== null);
+  const head = `${DAY_NAMES[day]}, ${hours[0]}:00–${nextHour(hours[hours.length - 1])}:00: `;
+  const b = { hours, first: seen.length ? seen[0].hh : hours[0], value: null, rough: false, text: head + "not enough data yet" };
+  if (!seen.length) return b;
+  const v = seen.map(c => c.value).sort((x, y) => x - y), i = Math.floor(v.length / 2);
+  b.value = v.length % 2 ? v[i] : (v[i - 1] + v[i]) / 2;
+  b.rough = seen.every(c => c.rough);
+  const lo = Math.round(v[0]), hi = Math.round(v[v.length - 1]);
+  b.text = head + (kind === "gap" ? "a bus about every " : "about ") + minText(b.value)
+    + (seen.length === 1 ? ` (${hourLabel(seen[0].hh)} only)` : lo === hi ? " each hour" : `, ${lo}–${hi} min by hour`);
+  return b;
+}
+
+// the hour a tapped block picks for the hour-by-hour chart: keep the picked hour if it is inside the block, else the
+// block's first hour with data
+export const blockHour = (b, hour) => (b.hours.includes(hour) ? hour : b.first);
+
 // Plan your day's list: one day hour by hour. width = the bar, in % of the largest figure of this bus over the
 // whole week (one scale per bus and choice, so a long bar on Monday means the same as on Saturday); 0 where missing.
 export function dayHours(g, day, kind, rules) {

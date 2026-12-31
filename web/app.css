@@ -264,9 +264,17 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 .heat.week .c.min.hot, :root:not([data-theme="light"]) .heat.week .c.min.mid:not(.rough, .ahead) { color: var(--surface); }
 .heat.week .c.min.rough, .heat.week .c.min.ahead { opacity: 1; color: var(--ink);
   background: color-mix(in oklab, var(--c) 40%, var(--surface)); }
-#week .heat.week { gap: 2px 1px; grid-template-columns: 28px repeat(21, minmax(0, 1fr)); }
-#week .c, #bustoday .c { height: 24px; }
-#week .rl { line-height: 24px; }
+#bustoday .c { height: 24px; }
+/* the whole week: 7 days x 7 three-hour blocks, big enough to read and tap */
+.heat.blocks { gap: 3px; grid-template-columns: 32px repeat(7, minmax(0, 1fr)); }
+.heat.blocks .hh { text-align: center; }
+.heat.blocks .rl { font-size: 13px; line-height: 36px; padding: 0; }
+.heat.blocks .rl.today { color: var(--ink); font-weight: 650; }
+.heat.blocks .c { height: 36px; padding: 0; border: 0; border-radius: 6px; color: var(--ink); font-size: 16px; font-weight: 600;
+  font-variant-numeric: tabular-nums; }
+.heat.blocks .c.min.hot, :root:not([data-theme="light"]) .heat.blocks .c.min.mid:not(.rough) { color: var(--surface); }
+.heat.blocks .c.min.rough { color: var(--ink); background: color-mix(in oklab, var(--c) 40%, var(--surface)); }
+#week .pickcap { min-height: 1.5em; color: var(--ink); }
 /* today: each row's name on its own line above it, so the squares get the full width */
 .heat.week.bustoday { gap: 2px 1px; grid-template-columns: repeat(21, minmax(0, 1fr)); }
 .heat.week.bustoday .rl { grid-column: 1 / -1; line-height: 18px; margin-top: 4px; }

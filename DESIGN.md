@@ -249,7 +249,8 @@ A `tile` strip with a 4px left stripe: amber for holiday today / tomorrow / last
 - More detail (14-day heatmap) shows only on the Crossing tab; the Bus Interval tab has none (buses seen per hour repeated the interval and undercounted it).
 
 ### Heatmap and data calendar
-- Whole week grid: 24px-tall cells with the minutes inside (3% of the page width, 9.5–13px), 28px label column, 1px column gap, so two digits fit at 375px. Number ink flips to the surface colour on strong colours. Under 3 days: colour faded, number not.
+- Whole week grid: 7 days × 7 three-hour blocks (5–8 … 23–2), not 147 hour squares: a number in every hour was too cluttered on a phone. Blocks are buttons, 36px tall, 6px radius, 3px gap, 16px semibold minutes (the median of the block's hours). Tapping one outlines it, prints its range by hour underneath and moves the hour-by-hour chart to that day. Number ink flips to the surface colour on strong colours. All hours under 3 days: colour faded, number not.
+- Today so far keeps one 24px square per hour, minutes inside (3% of the page width, 9.5–13px).
 - Heatmap (14 days): 16px-tall cells, 2px radius, colour only (too narrow for numbers on a phone), on the same scale. Key under both: a gradient bar with its two ends in minutes. The selected cell has a 2px ink outline.
 - Data calendar: 7-column week grid of square cells: complete = blue fill, partial = diagonal half-fill, missing = dashed outline, no data = tile; today outlined; ★ marks a public holiday.
 
