@@ -265,12 +265,13 @@ dialog.about::backdrop { background: rgba(0, 0, 0, .55); }
 .heat.week .c.min.rough, .heat.week .c.min.ahead { opacity: 1; color: var(--ink);
   background: color-mix(in oklab, var(--c) 40%, var(--surface)); }
 #bustoday .c { height: 24px; }
-/* the whole week: 7 days x 7 three-hour blocks, big enough to read and tap */
-.heat.blocks { gap: 3px; grid-template-columns: 32px repeat(7, minmax(0, 1fr)); }
+/* the whole week: 7 days x 10 two-hour blocks, big enough to read and tap; each column is headed by
+   the hour it starts */
+.heat.blocks { gap: 3px 2px; grid-template-columns: 32px repeat(10, minmax(0, 1fr)); }
 .heat.blocks .hh { text-align: center; }
 .heat.blocks .rl { font-size: 13px; line-height: 36px; padding: 0; }
 .heat.blocks .rl.today { color: var(--ink); font-weight: 650; }
-.heat.blocks .c { height: 36px; padding: 0; border: 0; border-radius: 6px; color: var(--ink); font-size: 16px; font-weight: 600;
+.heat.blocks .c { height: 36px; padding: 0; border: 0; border-radius: 5px; color: var(--ink); font-size: 16px; font-weight: 600;
   font-variant-numeric: tabular-nums; }
 .heat.blocks .c.min.hot, :root:not([data-theme="light"]) .heat.blocks .c.min.mid:not(.rough) { color: var(--surface); }
 .heat.blocks .c.min.rough { color: var(--ink); background: color-mix(in oklab, var(--c) 40%, var(--surface)); }

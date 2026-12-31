@@ -295,15 +295,16 @@ function cellOf(g, day, hh, kind, rules, base) {
     text: `${head}${what}, from ${plural(s.days, "day")}` };
 }
 
-// The whole week drawn as 3-hour blocks (user, 31 Dec 2026: a number in all 147 hour squares was too cluttered on a
-// phone). The 21 hours split evenly into 7 blocks: 05-08, 08-11 ... 23-02. value = the median of the block's hourly
-// figures; a block can hide an odd hour, so the caption gives the lowest and highest hour in it.
-export const BLOCK_HOURS = 3;
+// The whole week drawn as 2-hour blocks (user, 31 Dec 2026: a number in all 147 hour squares was too cluttered on a
+// phone, and 3-hour blocks too long): 05-07, 07-09 ... 21-23, then 23-02. The day has 21 hours, so the odd one (01,
+// when few buses run) joins the last block. value = the median of the block's hourly figures; a block can hide an
+// odd hour, so the caption gives the lowest and highest hour in it.
+export const BLOCK_HOURS = 2;
 export function weekBlocks(g, rules, kind = "ride") {
   return weekGrid(g, rules, kind).map(({ day, cells }) => {
-    const blocks = [];
-    for (let i = 0; i < cells.length; i += BLOCK_HOURS) blocks.push(blockOf(day, cells.slice(i, i + BLOCK_HOURS), kind));
-    return { day, blocks };
+    const n = Math.floor(cells.length / BLOCK_HOURS);
+    return { day, blocks: Array.from({ length: n }, (_, i) =>
+      blockOf(day, cells.slice(i * BLOCK_HOURS, i === n - 1 ? cells.length : (i + 1) * BLOCK_HOURS), kind)) };
   });
 }
 

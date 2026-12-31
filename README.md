@@ -11,7 +11,7 @@ It's made for phones and updates about every 15 minutes. Add it to your home scr
 <p>
 <img src="readme/page/top.jpg" alt="Top of the page: the live Causeway camera, with traffic to Woodlands rated Jammed" width="280">
 &nbsp;
-<img src="readme/page/plan.jpg" alt="Plan your day: a typical week in 3-hour blocks, showing the usual minutes to cross" width="280">
+<img src="readme/page/plan.jpg" alt="Plan your day: a typical week in 2-hour blocks, showing the usual minutes to cross" width="280">
 </p>
 
 ## Why I built it
@@ -28,7 +28,7 @@ Choose your direction, then your bus (160 / 170 / 170X, or 950).
 |---|---|---|
 | **What's the road like now?** | Traffic condition | The live camera, with traffic in your direction rated Clear, Moderate, Busy or Jammed, and what's usual for this hour |
 | **How are the buses today?** | Today so far | How often buses are leaving and how long they take to cross, hour by hour. Faded hours are still to come and show the usual |
-| **When should I go?** | Plan your day | A typical week in 3-hour blocks. Tap one to see that day hour by hour |
+| **When should I go?** | Plan your day | A typical week in 2-hour blocks. Tap one to see that day hour by hour |
 | **Which hours stand out lately?** | This week's tips | The better and worse hours to travel, refreshed every Monday |
 
 The numbers are minutes. Green is short and red is long. Each bus and direction has its own scale, so you can compare any two days or hours. "Usual" means the typical value for that weekday and hour over the past 4 weeks, holidays included.

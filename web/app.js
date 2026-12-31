@@ -269,15 +269,14 @@ function heatmapParts(page, g) {
 }
 
 // The whole week: the usual figure for every weekday and hour (past 4 weeks), for the choice above it
-// (Bus Interval = the gap between buses, Causeway Crossing Duration = the ride), in 3-hour blocks (logic.weekBlocks).
+// (Bus Interval = the gap between buses, Causeway Crossing Duration = the ride), in 2-hour blocks (logic.weekBlocks).
 // The outlined block holds the picked day and hour, and the caption under the grid gives its range by hour. Tap a
 // block to pick it: the chart below then shows that day.
 function renderWeek(g) {
   const kind = state.tab === "ride" ? "ride" : "gap", what = kind === "gap" ? "wait between buses" : "time to cross";
   const today = nowParts().day, rows = L.weekBlocks(g, data.rules, kind), scale = L.minScale(g, kind);
   const grid = h("div", { class: "heat blocks", role: "group", "aria-label": `Usual ${what} by weekday and time of day` });
-  grid.append(h("span", {}), ...rows[0].blocks.map(b => h("span", { class: "hh",
-    text: `${Number(b.hours[0])}–${(Number(b.hours[b.hours.length - 1]) + 1) % 24}` })));
+  grid.append(h("span", {}), ...rows[0].blocks.map(b => h("span", { class: "hh", text: b.hours[0] })));
   let picked = "";
   rows.forEach(r => {
     grid.append(h("span", { class: `rl${r.day === today ? " today" : ""}`, text: r.day }));
@@ -300,7 +299,7 @@ function renderWeek(g) {
   const any = rows.some(r => r.blocks.some(b => b.value !== null));
   $("#week").replaceChildren(h("h4", { text: "The whole week" }),
     h("p", { class: "note", text: `Usual minutes ${kind === "gap" ? "between buses" : "to cross"}, past 4 weeks · tap a block` }),
-    ...(any ? [grid, h("p", { class: "axis", text: "Hours you leave (24-h clock) →" }),
+    ...(any ? [grid, h("p", { class: "axis", text: "2-hour blocks, by start hour (24-h clock) →" }),
       h("p", { class: "note pickcap", "aria-live": "polite", text: picked }), minKey(scale)]
       : [h("p", { class: "note", text: "Not enough data yet." })]));
 }
